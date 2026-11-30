@@ -8,7 +8,6 @@ This change removes the Telegram bot token from source code and limits direct ac
 2. In the **correct Supabase project for this website**, set these Edge Function secrets:
    - `TELEGRAM_BOT_TOKEN`: the newly rotated bot token.
    - `TELEGRAM_WEBHOOK_SECRET`: a new random value of 32 or more characters using only letters, numbers, underscores, and hyphens.
-   - `TELEGRAM_VERIFICATION_SECRET`: a separate, high-entropy random value used to sign 24-hour browser verification tickets.
    - `TELEGRAM_GROUP_ID`: optional; defaults to `@gadrat_990`.
 3. Apply the migration `20261201000000_secure_telegram_sessions.sql`. It removes broad `anon` and `authenticated` access policies; the browser continues to use the Edge Function API.
 4. Deploy both Edge Functions only after the secrets and migration are ready.
@@ -28,8 +27,6 @@ Keep all real secret values in Supabase Function Secrets or a local ignored envi
 ## Verification after deployment
 
 - Create a verification session and confirm it expires after ten minutes.
-- Confirm that a signed verification ticket is issued only after a session becomes verified.
-- Confirm that missing, altered, and expired tickets are rejected by the membership-check action.
 - Confirm that a valid member completes verification.
 - Confirm that a non-member receives the existing membership message.
 - Confirm that an expired or malformed code cannot update a session.
