@@ -57,21 +57,29 @@ export default function MySchedule() {
   // Background membership check on page load / refresh
   useEffect(() => {
     if (!scheduleConfirmed || !telegramVerified) return;
-    const stored = localStorage.getItem('tg_user_id');
-    if (!stored) return;
+    const verificationToken = localStorage.getItem('tg_verification_token');
+    if (!verificationToken) {
+      setTelegramVerified(false);
+      try { localStorage.setItem('tg_verified', 'false'); } catch { /* noop */ }
+      setRejoinGateOpen(true);
+      return;
+    }
     let cancelled = false;
     (async () => {
       try {
         const res = await fetch(`https://dfxjrhsfkiphofotlkti.supabase.co/functions/v1/telegram-verify`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'check', telegramUserId: Number(stored) }),
+          body: JSON.stringify({ action: 'check', verificationToken }),
         });
         const data = await res.json();
         if (cancelled) return;
-        if (data.ok && !data.isMember) {
+        if ((data.ok && !data.isMember) || res.status === 401) {
           setTelegramVerified(false);
-          try { localStorage.setItem('tg_verified', 'false'); } catch { /* noop */ }
+          try {
+            localStorage.setItem('tg_verified', 'false');
+            localStorage.removeItem('tg_verification_token');
+          } catch { /* noop */ }
           setRejoinGateOpen(true);
         }
       } catch { /* network error - don't lock user out */ }

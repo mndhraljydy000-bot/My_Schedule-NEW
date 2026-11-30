@@ -42,6 +42,82 @@ async function telegramApi(token: string, method: string, payload: Record<string
   return result;
 }
 
+
+const TOKEN_TTL_SECONDS = 24 * 60 * 60;
+const encoder = new TextEncoder();
+
+function encodeBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function decodeBase64Url(value: string): Uint8Array | null {
+  try {
+    const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
+    const binary = atob(padded);
+    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+
+async function getVerificationKey(): Promise<CryptoKey> {
+  return crypto.subtle.importKey(
+    "raw",
+    encoder.encode(requiredEnv("TELEGRAM_VERIFICATION_SECRET")),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"],
+  );
+}
+
+async function createVerificationToken(telegramUserId: number): Promise<string> {
+  const payload = {
+    sub: telegramUserId,
+    exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS,
+  };
+  const payloadPart = encodeBase64Url(encoder.encode(JSON.stringify(payload)));
+  const key = await getVerificationKey();
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(payloadPart));
+  return payloadPart + "." + encodeBase64Url(new Uint8Array(signature));
+}
+
+async function verifyVerificationToken(token: string): Promise<number | null> {
+  if (token.length > 4096) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+
+  const payloadBytes = decodeBase64Url(parts[0]);
+  const signatureBytes = decodeBase64Url(parts[1]);
+  if (!payloadBytes || !signatureBytes) return null;
+
+  let payload: { sub?: unknown; exp?: unknown };
+  try {
+    payload = JSON.parse(new TextDecoder().decode(payloadBytes));
+  } catch {
+    return null;
+  }
+
+  const userId = Number(payload.sub);
+  const expiresAt = Number(payload.exp);
+  const now = Math.floor(Date.now() / 1000);
+  if (
+    !Number.isSafeInteger(userId) ||
+    userId <= 0 ||
+    !Number.isSafeInteger(expiresAt) ||
+    expiresAt <= now ||
+    expiresAt > now + TOKEN_TTL_SECONDS + 60
+  ) {
+    return null;
+  }
+
+  const key = await getVerificationKey();
+  const valid = await crypto.subtle.verify("HMAC", key, signatureBytes, encoder.encode(parts[0]));
+  return valid ? userId : null;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
   if (req.method !== "POST") return jsonResponse({ ok: false, error: "Method not allowed" }, 405);
@@ -96,17 +172,21 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ ok: true, status: "expired" });
       }
 
+      const verificationToken = session.status === "verified" && session.telegram_user_id
+        ? await createVerificationToken(Number(session.telegram_user_id))
+        : null;
       return jsonResponse({
         ok: true,
         status: session.status,
-        telegramUserId: session.telegram_user_id,
+        verificationToken,
       });
     }
 
     if (action === "check") {
-      const telegramUserId = Number(body.telegramUserId);
-      if (!Number.isSafeInteger(telegramUserId) || telegramUserId <= 0) {
-        return jsonResponse({ ok: false, error: "Invalid Telegram user ID" }, 400);
+      const verificationToken = typeof body.verificationToken === "string" ? body.verificationToken : "";
+      const telegramUserId = await verifyVerificationToken(verificationToken);
+      if (!telegramUserId) {
+        return jsonResponse({ ok: false, error: "Invalid or expired verification token" }, 401);
       }
       const token = requiredEnv("TELEGRAM_BOT_TOKEN");
       const groupId = Deno.env.get("TELEGRAM_GROUP_ID")?.trim() || "@gadrat_990";

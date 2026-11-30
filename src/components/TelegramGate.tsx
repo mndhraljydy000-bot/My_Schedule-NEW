@@ -41,10 +41,29 @@ export default function TelegramGate({ open, mode, onVerified, onClose }: Telegr
         stopPolling();
         setStatus('verified');
         trackEvent('telegram_verification_completed', { verification_mode: mode });
-        try { localStorage.setItem('tg_user_id', String(data.telegramUserId)); } catch { /* noop */ }
+        if (typeof data.verificationToken !== 'string' || !data.verificationToken) {
+          stopPolling();
+          try {
+            localStorage.setItem('tg_verified', 'false');
+            localStorage.removeItem('tg_verification_token');
+            localStorage.removeItem('tg_user_id');
+          } catch { /* noop */ }
+          setStatus('not_member');
+          setError('تعذر تأكيد جلسة التحقق. أعد المحاولة.');
+          return;
+        }
+        try {
+          localStorage.setItem('tg_verification_token', data.verificationToken);
+          localStorage.removeItem('tg_user_id');
+        } catch { /* noop */ }
         setTimeout(() => onVerified(), 600);
       } else if (data.status === 'not_member') {
         stopPolling();
+        try {
+          localStorage.setItem('tg_verified', 'false');
+          localStorage.removeItem('tg_verification_token');
+          localStorage.removeItem('tg_user_id');
+        } catch { /* noop */ }
         setStatus('not_member');
       } else if (data.status === 'expired') {
         stopPolling();
@@ -67,6 +86,13 @@ export default function TelegramGate({ open, mode, onVerified, onClose }: Telegr
     }
 
     let cancelled = false;
+    stopPolling();
+    setSessionCode(null);
+    setDeepLink(null);
+    setStatus('init');
+    setError(null);
+    setWaitSeconds(0);
+    setShowTimeoutHint(false);
     (async () => {
       try {
         const res = await fetch(`${SUPABASE_URL}/functions/v1/telegram-verify`, {
