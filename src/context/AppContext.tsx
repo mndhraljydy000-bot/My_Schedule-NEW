@@ -7,6 +7,7 @@ import { todayISO, addDaysISO, getDayOfWeek, daysBetween } from '../utils/schedu
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
 import { PAGE_PATHS, pathToPage } from '../utils/routes';
+import { trackEvent } from '../utils/analytics';
 
 export type { Page };
 
@@ -548,11 +549,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const endDateActual = reindexed.length > 0 ? reindexed[reindexed.length - 1].date : endDate;
 
     setSchedule({ testType, startDate, endDate: endDateActual, days: reindexed, totalVideos, totalTests, warning: undefined });
+    trackEvent('schedule_generated', {
+      test_type: testType,
+      source_count: tSources.length,
+      video_count: totalVideos,
+      test_count: totalTests,
+    });
     setScheduleConfirmed(false);
     return { success: true };
   };
 
-  const confirmSchedule = () => setScheduleConfirmed(true);
+  const confirmSchedule = () => {
+    if (schedule) trackEvent('schedule_confirmed', { test_type: schedule.testType });
+    setScheduleConfirmed(true);
+  };
 
   const clearSchedule = () => {
     setSchedule(null);
@@ -577,6 +587,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const confirmDay = (dayIndex: number) => {
     if (!isRestored) return;
+    const dayToConfirm = schedule?.days.find((day) => day.dayIndex === dayIndex);
+    if (schedule && dayToConfirm && !dayToConfirm.done) {
+      trackEvent('study_day_completed', { test_type: schedule.testType, day_number: dayIndex + 1 });
+    }
     setSchedule((prev) => {
       if (!prev) return prev;
       return {

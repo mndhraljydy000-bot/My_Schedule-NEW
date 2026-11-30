@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run typecheck && node scripts/sync-seo.mjs && vite build && node scripts/prerender.mjs",
+    "build": "npm run typecheck && node scripts/sync-seo.mjs && vite build && node scripts/prerender.mjs && node scripts/verify-prerender.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json"
   },
   "dependencies": {

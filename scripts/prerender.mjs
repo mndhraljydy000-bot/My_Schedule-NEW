@@ -40,6 +40,9 @@ const PAGES = [
   { key: 'home', path: '/', file: 'index.html' },
   { key: 'qiyas', path: '/qiyas', file: 'qiyas.html' },
   { key: 'tahsili', path: '/tahsili', file: 'tahsili.html' },
+  { key: 'schedule', path: '/schedule', file: 'schedule.html' },
+  { key: 'notes', path: '/notes', file: 'notes.html' },
+  { key: 'login', path: '/login', file: 'login.html' },
 ];
 
 const PAGE_META = JSON.parse(readFileSync(join(rootDir, 'src', 'utils', 'seo-data.json'), 'utf-8'));
@@ -70,6 +73,12 @@ function setJsonLdUrl(html, url) {
   return html.replace(/"url":\s*"[^"]*"/, `"url": "${url}"`);
 }
 
+function setRobots(html, indexable) {
+  const directive = indexable ? 'index,follow,max-image-preview:large' : 'noindex,nofollow,noarchive';
+  html = setMeta(html, 'name', 'robots', directive);
+  return setMeta(html, 'name', 'googlebot', directive);
+}
+
 function injectRootContent(html, appHtml) {
   const rootPattern = /<div id="root"><\/div>/;
   if (rootPattern.test(html)) {
@@ -91,8 +100,13 @@ for (const page of PAGES) {
   html = setMeta(html, 'property', 'og:url', url);
   html = setMeta(html, 'name', 'twitter:title', meta.title);
   html = setMeta(html, 'name', 'twitter:description', meta.description);
+  html = setRobots(html, meta.indexable === true);
   html = setCanonical(html, url);
-  html = setJsonLdUrl(html, url);
+  if (meta.indexable === true) {
+    html = setJsonLdUrl(html, url);
+  } else {
+    html = html.replace(/<script\b[^>]*type="application\/ld\+json"[\s\S]*?<\/script>/gi, '');
+  }
 
   const appHtml = renderPage(page.path);
   html = injectRootContent(html, appHtml);

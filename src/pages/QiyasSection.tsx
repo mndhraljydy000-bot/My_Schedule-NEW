@@ -41,7 +41,7 @@ export default function QiyasSection() {
   return (
     <div className="animate-fade-in px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-5xl">
-        <div className="mb-8 text-center"><h1 className="section-title text-3xl text-white sm:text-4xl">قسم القدرات</h1><p className="mt-2 text-sm text-ink-300">اختر مصدراً واحداً من كل قسم — التأسيس، التدريب الكمي، والتدريب اللفظي</p></div>
+        <div className="mb-8 text-center"><h1 className="section-title text-3xl text-white sm:text-4xl">قسم القدرات</h1><p className="mt-2 text-sm text-ink-300">جداول قدرات مجانية بخطة تتابعية: ابدأ بقسم التأسيس لتثبيت القواعد، ثم أضف التدريب الكمي (المنصف، المفكر) أو التدريب اللفظي (دورة إيهاب عبد العظيم). اختر مصدراً واحداً من كل قسم، وأدخل عدد فيديوهاتك واختباراتك، ليتولى الموقع توزيعها على تقويم فعلي حتى يوم الاختبار.</p></div>
         {testTypeSources.length > 0 && (
           <div className="mb-6 animate-pop"><div className="card p-4">
             <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><Layers className="h-4 w-4 text-gold-300" /><span className="text-sm font-bold text-white">المصادر المحددة ({testTypeSources.length})</span></div>
@@ -96,7 +96,7 @@ function SectionBlock({ category, testType, sources, isExpanded, onToggle, selec
         {sources.map((source, i) => { const selected = isSourceSelected(source.id); return (
           <button key={source.id} onClick={() => onToggleSource(source.id, source.name, testType, category)} className={`group relative overflow-hidden rounded-xl border p-4 text-right transition-all animate-fade-up ${selected ? 'border-gold-400/60 bg-gradient-to-br from-gold-400/10 to-transparent shadow-glow-gold' : 'border-ink-700 bg-ink-850/70 hover:border-ink-500 hover:bg-ink-800/70'}`} style={{ animationDelay: `${i * 60}ms` }}>
             {selected && <div className="absolute left-2.5 top-2.5 grid h-6 w-6 place-items-center rounded-full bg-gold-400 text-ink-950"><Check className="h-3.5 w-3.5" strokeWidth={3} /></div>}
-            <div className="mb-2 text-xl">🧠</div><h3 className="mb-1 font-display text-sm font-bold text-white">{source.name}</h3>
+            <div className="mb-2 text-xl">🧠</div><div className="mb-1 font-display text-sm font-bold text-white">{source.name}</div>
             <div className="mt-2.5 flex items-center gap-1 text-[11px] font-bold">{selected ? <span className="text-gold-300">محدد للجدول</span> : <span className="flex items-center gap-1 text-ink-300 group-hover:text-gold-300"><Plus className="h-3 w-3" />إضافة للجدول</span>}</div>
           </button>);})}
       </div>)}

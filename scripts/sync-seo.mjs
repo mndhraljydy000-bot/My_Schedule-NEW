@@ -1,29 +1,29 @@
-/* Generates src/utils/seo-data.json from src/utils/seo-data.ts so that
- * scripts/prerender.mjs (Node) and the app (Vite) share one SEO source. */
-import { readFile, writeFile } from 'fs/promises';
+/* Generates the prerender metadata JSON from the typed SEO source. */
+import { writeFile, rm } from 'fs/promises';
 import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { build } from 'esbuild';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = join(__dirname, '..');
+const temporaryFile = join(rootDir, '.seo-data.tmp.mjs');
 
 await build({
   entryPoints: [join(rootDir, 'src/utils/seo-data.ts')],
   bundle: true,
   format: 'esm',
   platform: 'node',
-  outfile: '.seo-data.tmp.mjs',
-  external: ['../data/sources'],
+  outfile: temporaryFile,
 });
 
-const mod = await import(pathToFileURLSafe());
-await writeFile(
-  join(rootDir, 'src/utils/seo-data.json'),
-  JSON.stringify(mod.PAGE_SEO, null, 2) + '\n',
-  'utf-8',
-);
-
-function pathToFileURLSafe() {
-  return 'file://' + join(rootDir, '.seo-data.tmp.mjs').replace(/\\/g, '/');
+try {
+  const metadata = await import(pathToFileURL(temporaryFile).href);
+  const allPages = { ...metadata.PAGE_SEO, login: metadata.LOGIN_SEO };
+  await writeFile(
+    join(rootDir, 'src/utils/seo-data.json'),
+    JSON.stringify(allPages, null, 2) + '\n',
+    'utf-8',
+  );
+} finally {
+  await rm(temporaryFile, { force: true });
 }

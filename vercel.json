@@ -3,6 +3,9 @@
   "rewrites": [
     { "source": "/qiyas", "destination": "/qiyas.html" },
     { "source": "/tahsili", "destination": "/tahsili.html" },
+    { "source": "/schedule", "destination": "/schedule.html" },
+    { "source": "/notes", "destination": "/notes.html" },
+    { "source": "/login", "destination": "/login.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

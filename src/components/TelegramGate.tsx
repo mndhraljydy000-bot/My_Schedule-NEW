@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Loader2, AlertCircle, Users, ExternalLink, Send, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { trackEvent } from '../utils/analytics';
 
 interface TelegramGateProps {
   open: boolean;
@@ -14,10 +15,11 @@ const SUPABASE_URL = 'https://dfxjrhsfkiphofotlkti.supabase.co';
 export default function TelegramGate({ open, mode, onVerified, onClose }: TelegramGateProps) {
   const [sessionCode, setSessionCode] = useState<string | null>(null);
   const [deepLink, setDeepLink] = useState<string | null>(null);
-  const [status, setStatus] = useState<'init' | 'waiting' | 'verified' | 'not_member'>('init');
+  const [status, setStatus] = useState<'init' | 'waiting' | 'verified' | 'not_member' | 'expired'>('init');
   const [error, setError] = useState<string | null>(null);
   const [waitSeconds, setWaitSeconds] = useState(0);
   const [showTimeoutHint, setShowTimeoutHint] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -38,14 +40,18 @@ export default function TelegramGate({ open, mode, onVerified, onClose }: Telegr
       if (data.status === 'verified') {
         stopPolling();
         setStatus('verified');
+        trackEvent('telegram_verification_completed', { verification_mode: mode });
         try { localStorage.setItem('tg_user_id', String(data.telegramUserId)); } catch { /* noop */ }
         setTimeout(() => onVerified(), 600);
       } else if (data.status === 'not_member') {
         stopPolling();
         setStatus('not_member');
+      } else if (data.status === 'expired') {
+        stopPolling();
+        setStatus('expired');
       }
     } catch { /* network error - keep polling */ }
-  }, [onVerified, stopPolling]);
+  }, [mode, onVerified, stopPolling]);
 
   // Start session when gate opens
   useEffect(() => {
@@ -80,7 +86,7 @@ export default function TelegramGate({ open, mode, onVerified, onClose }: Telegr
     })();
 
     return () => { cancelled = true; stopPolling(); };
-  }, [open, stopPolling]);
+  }, [open, retryCount, stopPolling]);
 
   // Start polling once we have a session code
   useEffect(() => {
@@ -204,11 +210,28 @@ export default function TelegramGate({ open, mode, onVerified, onClose }: Telegr
               </p>
             </div>
             <button
-              onClick={() => { setStatus('init'); setSessionCode(null); setDeepLink(null); setWaitSeconds(0); setShowTimeoutHint(false); }}
+              onClick={() => setRetryCount((count) => count + 1)}
               className="btn-gold w-full"
             >
               <RefreshCw className="h-4 w-4" />
               إعادة المحاولة
+            </button>
+          </div>
+        )}
+
+        {status === 'expired' && (
+          <div className="space-y-3">
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-right">
+              <p className="text-sm leading-relaxed text-amber-300">
+                انتهت صلاحية رمز التحقق. أنشئ رمزاً جديداً ثم أعد فتح البوت.
+              </p>
+            </div>
+            <button
+              onClick={() => setRetryCount((count) => count + 1)}
+              className="btn-gold w-full"
+            >
+              <RefreshCw className="h-4 w-4" />
+              إنشاء رمز جديد
             </button>
           </div>
         )}

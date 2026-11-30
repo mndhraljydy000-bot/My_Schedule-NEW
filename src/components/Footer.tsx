@@ -92,7 +92,7 @@ export default function Footer() {
             <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center" onClick={() => setShareOpen(false)}>
               <div className="animate-fade-up rounded-t-3xl border border-ink-700 bg-ink-850 p-5 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
                 <div className="mb-4 flex items-center justify-between">
-                  <h3 className="font-display text-base font-bold text-white">مشاركة الموقع</h3>
+                  <h2 className="font-display text-base font-bold text-white">مشاركة الموقع</h2>
                   <button onClick={() => setShareOpen(false)} className="rounded-lg p-1.5 text-ink-400 transition-colors hover:bg-ink-700 hover:text-white"><X className="h-4 w-4" /></button>
                 </div>
                 <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">

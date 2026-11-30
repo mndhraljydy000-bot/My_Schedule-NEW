@@ -86,11 +86,10 @@ export default function Navbar() {
           )}
         </div>
 
-        <button onClick={() => setMobileOpen((o) => !o)} className="grid h-10 w-10 place-items-center rounded-xl border border-ink-600 bg-ink-800/60 text-ink-100 md:hidden" aria-label="القائمة">{mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
+        <button onClick={() => setMobileOpen((o) => !o)} className="grid h-10 w-10 place-items-center rounded-xl border border-ink-600 bg-ink-800/60 text-ink-100 md:hidden" aria-label="القائمة" aria-expanded={mobileOpen} aria-controls="mobile-site-navigation">{mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
       </nav>
 
-      {mobileOpen && (
-        <div className="border-t border-ink-700/60 bg-ink-900/95 px-4 py-3 md:hidden">
+      <div id="mobile-site-navigation" className={`border-t border-ink-700/60 bg-ink-900/95 px-4 py-3 md:hidden ${mobileOpen ? 'block' : 'hidden'}`}>
           <div className="grid grid-cols-2 gap-2">
             {NAV_ITEMS.map((item) => { const Icon = item.icon; const active = page === item.id; return (
               <a key={item.id} href={PAGE_PATHS[item.id]} onClick={(e) => handleNav(item.id, e)} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all ${active ? 'bg-ink-700/70 text-gold-300' : 'bg-ink-800/50 text-ink-200'}`}>
@@ -110,7 +109,7 @@ export default function Navbar() {
             <button onClick={handleSignIn} className="btn-gold mt-3 w-full"><LogIn className="h-4 w-4" />تسجيل الدخول</button>
           )}
         </div>
-      )}
+      </div>
       <Toast open={showBlockToast} onClose={() => setShowBlockToast(false)} message={blockMessage} />
     </header>
   );

@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import ReactGA from 'react-ga4';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppProvider, useApp } from './context/AppContext';
@@ -14,8 +13,7 @@ import AuthPage from './pages/AuthPage';
 import TelegramGate from './components/TelegramGate';
 import Toast from './components/Toast';
 import InstallPrompt from './components/InstallPrompt';
-import { applyPageSeo } from './utils/seo';
-import { PAGE_PATHS } from './utils/routes'; 
+import { applyLoginSeo, applyPageSeo } from './utils/seo';
 
 const IS_SSR = typeof window === 'undefined';
 
@@ -23,7 +21,6 @@ function AppContent() {
   const { page, telegramGateOpen, telegramGateMode, setTelegramGate, handleTelegramVerified, generateError, setGenerateError } = useApp();
 
   useEffect(() => {
-    ReactGA.send({ hitType: 'pageview', page: PAGE_PATHS[page], title: page });
     applyPageSeo(page);
   }, [page]);
 
@@ -57,6 +54,7 @@ function AppContent() {
 function LoginRoute() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  useEffect(() => { applyLoginSeo(); }, []);
   if (user) return <Navigate to="/" replace />;
   return <AuthPage onBack={() => navigate('/')} />;
 }
