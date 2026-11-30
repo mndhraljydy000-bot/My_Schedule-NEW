@@ -67,12 +67,35 @@ jobs:
           }
           NODE
 
-      - name: Upload dependency audit report
+      - name: Preview compatible dependency fixes (dry run)
+        shell: bash
+        run: |
+          npm audit fix --dry-run --json > npm-audit-fix-dry-run.json || true
+          node --input-type=module <<'NODE'
+          import { readFileSync, existsSync } from 'node:fs';
+
+          if (!existsSync('npm-audit-fix-dry-run.json')) {
+            console.log('npm audit dry run did not produce a report file.');
+            process.exit(0);
+          }
+
+          try {
+            const report = JSON.parse(readFileSync('npm-audit-fix-dry-run.json', 'utf8'));
+            console.log('Dry-run summary:', JSON.stringify(report.audit?.metadata?.vulnerabilities ?? report.metadata?.vulnerabilities ?? {}));
+            console.log('Dry-run package changes:', JSON.stringify(report.added ?? []), JSON.stringify(report.removed ?? []), JSON.stringify(report.changed ?? []));
+          } catch (error) {
+            console.log('Could not parse npm audit dry-run report:', String(error));
+          }
+          NODE
+
+      - name: Upload dependency audit reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: npm-audit-report
-          path: npm-audit-report.json
+          name: npm-audit-reports
+          path: |
+            npm-audit-report.json
+            npm-audit-fix-dry-run.json
           if-no-files-found: ignore
           retention-days: 7
 
