@@ -96,7 +96,7 @@ function SectionBlock({ category, testType, sources, isExpanded, onToggle, selec
         {sources.map((source, i) => { const selected = isSourceSelected(source.id); return (
           <button key={source.id} onClick={() => onToggleSource(source.id, source.name, testType, category)} className={`group relative overflow-hidden rounded-xl border p-4 text-right transition-all animate-fade-up ${selected ? 'border-gold-400/60 bg-gradient-to-br from-gold-400/10 to-transparent shadow-glow-gold' : 'border-ink-700 bg-ink-850/70 hover:border-ink-500 hover:bg-ink-800/70'}`} style={{ animationDelay: `${i * 60}ms` }}>
             {selected && <div className="absolute left-2.5 top-2.5 grid h-6 w-6 place-items-center rounded-full bg-gold-400 text-ink-950"><Check className="h-3.5 w-3.5" strokeWidth={3} /></div>}
-            <div className="mb-2 text-xl">🧠</div><h3 className="mb-1 font-display text-sm font-bold text-white">{source.name}</h3>
+            <div className="mb-2 text-xl">🧠</div><h2 className="mb-1 font-display text-sm font-bold text-white">{source.name}</h2>
             <div className="mt-2.5 flex items-center gap-1 text-[11px] font-bold">{selected ? <span className="text-gold-300">محدد للجدول</span> : <span className="flex items-center gap-1 text-ink-300 group-hover:text-gold-300"><Plus className="h-3 w-3" />إضافة للجدول</span>}</div>
           </button>);})}
       </div>)}
