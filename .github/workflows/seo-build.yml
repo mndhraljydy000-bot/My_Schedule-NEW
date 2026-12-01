@@ -30,5 +30,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Audit dependencies
+        run: npm audit --audit-level=low
+      - name: Type-check application
+        run: npm run typecheck
       - name: Build and verify SEO output
         run: npm run build
