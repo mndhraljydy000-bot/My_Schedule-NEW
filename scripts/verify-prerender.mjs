@@ -83,6 +83,13 @@ for (const agent of ['Googlebot', 'bingbot', 'OAI-SearchBot', 'ChatGPT-User']) {
 }
 assert.ok(robotsTxt.includes('Sitemap: ' + site + '/sitemap.xml'), 'robots.txt sitemap URL is incorrect');
 
+const viteConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
+assert.ok(
+  !/urlPattern\s*:\s*[^,\n]*supabase\.co/i.test(viteConfig) &&
+  !/cacheName\s*:\s*['"]supabase-api['"]/i.test(viteConfig),
+  'Supabase API responses must not be cached by the Workbox runtime configuration',
+);
+
 const assetsDir = join(dist, 'assets');
 assert.ok(existsSync(assetsDir), 'Missing Vite assets directory');
 const jsFiles = readdirSync(assetsDir).filter((file) => file.endsWith('.js'));
