@@ -91,6 +91,7 @@ export default defineConfig({
             moduleId.includes('/node_modules/react/') ||
             moduleId.includes('/node_modules/react-dom/') ||
             moduleId.includes('/node_modules/react-router-dom/') ||
+            moduleId.includes('/node_modules/react-router/') ||
             moduleId.includes('/node_modules/@remix-run/router/') ||
             moduleId.includes('/node_modules/scheduler/')
           ) {
@@ -101,9 +102,6 @@ export default defineConfig({
             return 'supabase-vendor';
           }
 
-          if (moduleId.includes('/node_modules/lucide-react/')) {
-            return 'icons-vendor';
-          }
 
           return undefined;
         },
