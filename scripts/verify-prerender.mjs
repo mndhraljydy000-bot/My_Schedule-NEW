@@ -83,6 +83,12 @@ for (const agent of ['Googlebot', 'bingbot', 'OAI-SearchBot', 'ChatGPT-User']) {
 }
 assert.ok(robotsTxt.includes('Sitemap: ' + site + '/sitemap.xml'), 'robots.txt sitemap URL is incorrect');
 
+const mainEntry = readFileSync(join(process.cwd(), 'src/main.tsx'), 'utf8');
+assert.ok(
+  /caches\.delete\(['"]supabase-api['"]\)/.test(mainEntry),
+  'The app must delete the legacy Supabase API cache when it starts',
+);
+
 const viteConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
 assert.ok(
   !/urlPattern\s*:\s*[^,\n]*supabase\.co/i.test(viteConfig) &&
