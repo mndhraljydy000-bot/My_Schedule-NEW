@@ -1,8 +1,8 @@
 import { useState, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { CalendarDays, Clock, Coffee, RefreshCw, Calendar, Layers, Hash, AlertCircle, X, ArrowUp, ArrowDown, ListOrdered } from 'lucide-react';
-import { ARABIC_DAYS_SHORT, TAHSILI_SUBJECTS } from '../data/sources';
-import type { ReviewMode } from '../data/sources';
+import { ARABIC_DAYS_SHORT } from '../data/sources';
+import type { ReviewMode, Source } from '../data/sources';
 import { todayISO } from '../utils/scheduler';
 
 const DAY_INDICES = [0, 1, 2, 3, 4, 5, 6];
@@ -43,8 +43,8 @@ export default function ScheduleConfigForm({ showSubjectOrder = false }: { showS
   };
 
   const tahsiliSubjects = selectedSources.filter((s) => s.testType === 'tahsili');
-  const orderedSubjects = tahsiliSubjectOrder.length > 0
-    ? tahsiliSubjectOrder.map(id => tahsiliSubjects.find(s => s.id === id)).filter(Boolean)
+  const orderedSubjects: Source[] = tahsiliSubjectOrder.length > 0
+    ? tahsiliSubjectOrder.map((id) => tahsiliSubjects.find((s) => s.id === id)).filter((s): s is Source => s !== undefined)
     : tahsiliSubjects;
   const moveSubject = (index: number, dir: -1 | 1) => {
     const newIndex = index + dir;
