@@ -108,7 +108,6 @@ export default function Navbar() {
           ) : (
             <button onClick={handleSignIn} className="btn-gold mt-3 w-full"><LogIn className="h-4 w-4" />تسجيل الدخول</button>
           )}
-        </div>
       </div>
       <Toast open={showBlockToast} onClose={() => setShowBlockToast(false)} message={blockMessage} />
     </header>
