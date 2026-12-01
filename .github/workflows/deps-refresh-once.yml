@@ -24,6 +24,8 @@ jobs:
           cache: npm
       - name: Upgrade Vite to patched 6.x
         run: npm install --save-dev vite@^6.4.6
+      - name: Apply non-breaking npm security updates
+        run: npm audit fix
       - name: Pin safe Workbox transitive dependencies
         run: |
           node --input-type=module <<'NODE'
@@ -37,7 +39,6 @@ jobs:
           fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
           NODE
           npm install
-          npm audit fix
       - name: Verify dependency security
         run: npm audit --audit-level=low
       - name: Verify TypeScript and production build
