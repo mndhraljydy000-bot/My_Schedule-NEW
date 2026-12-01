@@ -14,7 +14,7 @@ const pages = [
 ];
 
 function getMetaContent(html, name) {
-  const metaLine = html.split('\\n').find((line) =>
+  const metaLine = html.split('\n').find((line) =>
     line.includes('<meta') && line.includes('name="' + name + '"')
   );
   if (!metaLine) return '';
@@ -22,7 +22,7 @@ function getMetaContent(html, name) {
 }
 
 function readJsonLd(html, pagePath) {
-  const matches = [...html.matchAll(/<script\\b[^>]*type="application\\/ld\\+json"[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+  const matches = [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)];
   assert.equal(matches.length, 1, 'Expected one JSON-LD block: ' + pagePath);
   try {
     return JSON.parse(matches[0][1]);
