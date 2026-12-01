@@ -17,7 +17,6 @@ if (!existsSync(distDir)) {
 
 const baseHtml = readFileSync(join(distDir, 'index.html'), 'utf-8');
 
-// Bundle the SSR entry (App rendered under react-dom/server) to run in Node
 const ssrOutDir = join(rootDir, '.ssr-build');
 await build({
   entryPoints: [join(rootDir, 'src/ssr-entry.tsx')],
@@ -28,7 +27,7 @@ await build({
   jsx: 'automatic',
   define: { 'process.env.NODE_ENV': '"production"' },
   banner: {
-    js: `import { createRequire } from 'module'; const require = createRequire(import.meta.url);`,
+    js: "import { createRequire } from 'module'; const require = createRequire(import.meta.url);",
   },
   external: ['react', 'react-dom', 'react-dom/server', 'react-router-dom'],
 });
@@ -53,39 +52,39 @@ function escapeHtml(str) {
 }
 
 function setMeta(html, attr, key, content) {
-  const pattern = new RegExp(`<meta\\s+${attr}="${key}"[^>]*content="[^"]*"`, 'i');
-  const replacement = `<meta ${attr}="${key}" content="${escapeHtml(content)}"`;
+  const pattern = new RegExp('<meta\\s+' + attr + '="' + key + '"[^>]*content="[^"]*"', 'i');
+  const replacement = '<meta ' + attr + '="' + key + '" content="' + escapeHtml(content) + '"';
   if (pattern.test(html)) return html.replace(pattern, replacement);
-  return html.replace('</head>', `  <meta ${attr}="${key}" content="${escapeHtml(content)}" />\\n  </head>`);
+  return html.replace('</head>', '  <meta ' + attr + '="' + key + '" content="' + escapeHtml(content) + '" />\n  </head>');
 }
 
 function setTitle(html, title) {
-  return html.replace(/<title>[\\s\\S]*?<\\/title>/, `<title>${escapeHtml(title)}</title>`);
+  return html.replace(/<title>[\s\S]*?<\/title>/, '<title>' + escapeHtml(title) + '</title>');
 }
 
 function setCanonical(html, url) {
-  const pattern = /<link\\s+rel="canonical"[^>]*href="[^"]*"/i;
-  const replacement = `<link rel="canonical" href="${url}"`;
+  const pattern = /<link\s+rel="canonical"[^>]*href="[^"]*"/i;
+  const replacement = '<link rel="canonical" href="' + url + '"';
   if (pattern.test(html)) return html.replace(pattern, replacement);
-  return html.replace('</head>', `  <link rel="canonical" href="${url}" />\\n  </head>`);
+  return html.replace('</head>', '  <link rel="canonical" href="' + url + '" />\n  </head>');
 }
 
 function setJsonLd(html, page, metadata, url) {
-  const websiteId = `${SITE_URL}/#website`;
+  const websiteId = SITE_URL + '/#website';
   const graph = [
     {
       '@type': 'WebSite',
       '@id': websiteId,
-      url: `${SITE_URL}/`,
+      url: SITE_URL + '/',
       name: SITE_NAME,
       inLanguage: 'ar-SA',
     },
     {
       '@type': 'WebApplication',
-      '@id': `${SITE_URL}/#application`,
+      '@id': SITE_URL + '/#application',
       name: SITE_NAME,
       description: 'منصة ويب مجانية باللغة العربية لتنظيم الاستعداد لاختباري القدرات العامة والتحصيلي.',
-      url: `${SITE_URL}/`,
+      url: SITE_URL + '/',
       applicationCategory: 'EducationalApplication',
       operatingSystem: 'Any',
       inLanguage: 'ar-SA',
@@ -98,7 +97,7 @@ function setJsonLd(html, page, metadata, url) {
     },
     {
       '@type': 'WebPage',
-      '@id': `${url}#webpage`,
+      '@id': url + '#webpage',
       url,
       name: metadata.title,
       description: metadata.description,
@@ -115,11 +114,11 @@ function setJsonLd(html, page, metadata, url) {
 
   const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
     .replace(/</g, '\\u003c');
-  const script = `<script type="application/ld+json">${json}</script>`;
-  const pattern = /<script\\b[^>]*type="application\\/ld\\+json"[\\s\\S]*?<\\/script>/i;
+  const script = '<script type="application/ld+json">' + json + '</script>';
+  const pattern = /<script\b[^>]*type="application\/ld\+json"[\s\S]*?<\/script>/i;
 
   if (pattern.test(html)) return html.replace(pattern, script);
-  return html.replace('</head>', `  ${script}\\n  </head>`);
+  return html.replace('</head>', '  ' + script + '\n  </head>');
 }
 
 function setRobots(html, indexable) {
@@ -129,16 +128,15 @@ function setRobots(html, indexable) {
 }
 
 function injectRootContent(html, appHtml) {
-  const rootPattern = /<div id="root"><\\/div>/;
+  const rootPattern = /<div id="root"><\/div>/;
   if (rootPattern.test(html)) {
-    return html.replace(rootPattern, `<div id="root">${appHtml}</div>`);
+    return html.replace(rootPattern, '<div id="root">' + appHtml + '</div>');
   }
-  // Fallback: replace empty or existing root content
-  return html.replace(/<div id="root">[\\s\\S]*?<\\/div>\\s*(?=<script|$)/, `<div id="root">${appHtml}</div>`);
+  return html.replace(/<div id="root">[\s\S]*?<\/div>\s*(?=<script|$)/, '<div id="root">' + appHtml + '</div>');
 }
 
 for (const page of PAGES) {
-  const url = `${SITE_URL}${page.path}`;
+  const url = SITE_URL + page.path;
   const metadata = PAGE_META[page.key];
 
   let html = baseHtml;
@@ -155,16 +153,15 @@ for (const page of PAGES) {
   if (metadata.indexable === true) {
     html = setJsonLd(html, page, metadata, url);
   } else {
-    html = html.replace(/<script\\b[^>]*type="application\\/ld\\+json"[\\s\\S]*?<\\/script>/gi, '');
+    html = html.replace(/<script\b[^>]*type="application\/ld\+json"[\s\S]*?<\/script>/gi, '');
   }
 
   const appHtml = renderPage(page.path);
   html = injectRootContent(html, appHtml);
 
   writeFileSync(join(distDir, page.file), html, 'utf-8');
-  console.log(`[prerender] wrote dist/${page.file} (root: ${appHtml.length} chars)`);
+  console.log('[prerender] wrote dist/' + page.file + ' (root: ' + appHtml.length + ' chars)');
 }
 
 console.log('[prerender] done');
-
 rmSync(ssrOutDir, { recursive: true, force: true });
