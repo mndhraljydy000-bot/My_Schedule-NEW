@@ -1,0 +1,52 @@
+name: One-time dependency remediation
+
+on:
+  push:
+    branches:
+      - seo-only-review
+    paths:
+      - .github/workflows/deps-refresh-once.yml
+
+permissions:
+  contents: write
+
+jobs:
+  remediate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: seo-only-review
+          persist-credentials: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Upgrade Vite to patched 6.x
+        run: npm install --save-dev vite@^6.4.6
+      - name: Pin safe Workbox transitive dependencies
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          p.overrides = {
+            ...(p.overrides || {}),
+            'workbox-build': { glob: '14.0.7' },
+            glob: { minimatch: '11.0.10' }
+          };
+          fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
+          NODE
+          npm install
+      - name: Verify dependency security
+        run: npm audit --audit-level=low
+      - name: Verify TypeScript and production build
+        run: |
+          npm run typecheck
+          npm run build
+      - name: Commit only dependency manifests
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "Upgrade Vite and remediate dependency advisories"
+          git push origin HEAD:seo-only-review
