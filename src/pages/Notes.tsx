@@ -3,16 +3,34 @@ import { useApp } from '../context/AppContext';
 import { NotebookPen, Trash2, Save, Check } from 'lucide-react';
 
 export default function Notes() {
-  const { notes, setNotes } = useApp();
+  const { notes, setNotes, cloudSyncing } = useApp();
   const [draft, setDraft] = useState(notes);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => { setDraft(notes); }, [notes]);
 
+  useEffect(() => {
+    if (cloudSyncing || draft === notes) return;
+
+    const timer = window.setTimeout(() => {
+      setNotes(draft);
+      setSaved(true);
+    }, 700);
+
+    return () => window.clearTimeout(timer);
+  }, [cloudSyncing, draft, notes, setNotes]);
+
+  useEffect(() => {
+    if (!saved) return;
+
+    const timer = window.setTimeout(() => setSaved(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, [saved]);
+
   const handleSave = () => {
+    if (draft === notes) return;
     setNotes(draft);
     setSaved(true);
-    setTimeout(() => setSaved(false), 1800);
   };
 
   const handleClear = () => {
@@ -43,6 +61,12 @@ export default function Notes() {
           </div>
 
           <textarea
+            onBlur={() => {
+              if (draft !== notes && !cloudSyncing) {
+                setNotes(draft);
+                setSaved(true);
+              }
+            }}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="اكتب هنا أي شيء تريد تذكره: أفكار، مهام، تواريخ مهمة، ملخصات دراسية..."
