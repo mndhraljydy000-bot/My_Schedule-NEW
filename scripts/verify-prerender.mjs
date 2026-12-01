@@ -14,20 +14,44 @@ const pages = [
 ];
 
 function getMetaContent(html, name) {
-  const metaLine = html.split('\n').find((line) => line.includes('<meta') && line.includes('name="' + name + '"'));
+  const metaLine = html.split('\\n').find((line) =>
+    line.includes('<meta') && line.includes('name="' + name + '"')
+  );
   if (!metaLine) return '';
   return metaLine.match(/content="([^"]*)"/i)?.[1] ?? '';
+}
+
+function readJsonLd(html, pagePath) {
+  const matches = [...html.matchAll(/<script\\b[^>]*type="application\\/ld\\+json"[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+  assert.equal(matches.length, 1, 'Expected one JSON-LD block: ' + pagePath);
+  try {
+    return JSON.parse(matches[0][1]);
+  } catch (error) {
+    assert.fail('Invalid JSON-LD on ' + pagePath + ': ' + String(error));
+  }
 }
 
 for (const page of pages) {
   const output = join(dist, page.file);
   assert.ok(existsSync(output), 'Missing prerendered file: ' + page.file);
   const html = readFileSync(output, 'utf8');
-  assert.ok(html.includes('<link rel="canonical" href="' + site + page.path + '"'), 'Wrong canonical: ' + page.path);
+  const url = site + page.path;
+
+  assert.ok(html.includes('<link rel="canonical" href="' + url + '"'), 'Wrong canonical: ' + page.path);
   assert.ok(html.includes('<h1'), 'Missing H1: ' + page.path);
+
   const robots = getMetaContent(html, 'robots');
   if (page.indexable) {
     assert.ok(robots.includes('index,follow') && !robots.includes('noindex'), 'Public page was marked noindex: ' + page.path);
+
+    const structured = readJsonLd(html, page.path);
+    assert.equal(structured['@context'], 'https://schema.org', 'Wrong JSON-LD context: ' + page.path);
+    assert.ok(Array.isArray(structured['@graph']), 'Missing JSON-LD graph: ' + page.path);
+
+    const graph = structured['@graph'];
+    assert.ok(graph.some((node) => node['@type'] === 'WebSite' && node.url === site + '/'), 'Missing WebSite entity: ' + page.path);
+    assert.ok(graph.some((node) => node['@type'] === 'WebApplication' && node['@id'] === site + '/#application'), 'Missing WebApplication entity: ' + page.path);
+    assert.ok(graph.some((node) => node['@type'] === 'WebPage' && node.url === url && node.name), 'Missing route-specific WebPage entity: ' + page.path);
   } else {
     assert.ok(robots.includes('noindex,nofollow'), 'Private page is missing noindex: ' + page.path);
     assert.ok(!html.includes('application/ld+json'), 'Private page has structured data: ' + page.path);
@@ -46,4 +70,9 @@ for (const path of ['/', '/qiyas', '/tahsili']) {
   assert.ok(sitemap.includes('<loc>' + site + path + '</loc>'), 'Public page missing from sitemap: ' + path);
 }
 
-console.log('[verify-prerender] six routes, robots directives, canonicals, navigation and sitemap checks passed');
+const robotsTxt = readFileSync(join(dist, 'robots.txt'), 'utf8');
+assert.ok(robotsTxt.includes('User-agent: Googlebot'), 'robots.txt is missing Googlebot rules');
+assert.ok(robotsTxt.includes('User-agent: OAI-SearchBot'), 'robots.txt is missing OAI-SearchBot rules');
+assert.ok(robotsTxt.includes('Sitemap: ' + site + '/sitemap.xml'), 'robots.txt sitemap URL is incorrect');
+
+console.log('[verify-prerender] six routes, route metadata, JSON-LD, robots directives, canonicals, navigation and sitemap checks passed');
