@@ -37,6 +37,7 @@ jobs:
           fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
           NODE
           npm install
+          npm audit fix
       - name: Verify dependency security
         run: npm audit --audit-level=low
       - name: Verify TypeScript and production build
