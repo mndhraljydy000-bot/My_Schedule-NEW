@@ -10,6 +10,11 @@ initializeAnalytics();
 
 registerSW({ immediate: true });
 
+// Remove the legacy runtime cache that previously stored Supabase API responses.
+if ('caches' in window) {
+  void window.caches.delete('supabase-api').catch(() => undefined);
+}
+
 const container = document.getElementById('root')!;
 const app = (
   <StrictMode>
