@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/sync-seo.mjs && vite build && node scripts/prerender.mjs",
-    "typecheck": "tsc --noEmit"
+    "build": "npm run typecheck && node scripts/sync-seo.mjs && vite build && node scripts/prerender.mjs && node scripts/verify-prerender.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.8",
