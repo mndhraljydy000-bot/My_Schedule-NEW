@@ -81,9 +81,8 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        // Keep stable framework, data-client, and icon chunks separate from app code.
-        // This reduces the largest entry chunk and lets browsers cache shared vendors
-        // independently without changing component rendering or application behavior.
+        // Keep shared framework and data-client dependencies separate from route chunks.
+        // This reduces repeated vendor bytes while preserving tree-shaking for icons.
         manualChunks(id) {
           const moduleId = id;
 
