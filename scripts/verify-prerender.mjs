@@ -110,11 +110,11 @@ assert.equal(
 );
 
 console.log('[verify-bundle]', JSON.stringify({
-  chunks: bundleMetrics.length,
+  chunkCount: bundleMetrics.length,
   largestChunkBytes: largestBundle,
   totalRawBytes,
   totalGzipBytes,
   totalBrotliBytes,
-  chunks: bundleMetrics.sort((a, b) => b.rawBytes - a.rawBytes),
+  chunkDetails: bundleMetrics.sort((a, b) => b.rawBytes - a.rawBytes),
 }, null, 2));
 console.log('[verify-prerender] six routes, titles, robots directives, canonicals, structured data, internal navigation, sitemap and bundle budget checks passed');
