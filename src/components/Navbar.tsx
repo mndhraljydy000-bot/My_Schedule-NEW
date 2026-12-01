@@ -94,7 +94,7 @@ export default function Navbar() {
         <div className="border-t border-ink-700/60 bg-ink-900/95 px-4 py-3 md:hidden">
           <div className="grid grid-cols-2 gap-2">
             {NAV_ITEMS.map((item) => { const Icon = item.icon; const active = page === item.id; return (
-              <a key={item.id} href={PAGE_PATHS[item.id]} onClick={(e) => handleNav(item.id, e)} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all ${active ? 'bg-ink-700/70 text-gold-300' : 'bg-ink-800/50 text-ink-200'}`}>
+              <a key={item.id} href={PAGE_PATHS[item.id]} onPointerEnter={() => preloadPage(item.id)} onFocus={() => preloadPage(item.id)} onTouchStart={() => preloadPage(item.id)} onClick={(e) => handleNav(item.id, e)} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all ${active ? 'bg-ink-700/70 text-gold-300' : 'bg-ink-800/50 text-ink-200'}`}>
                 <Icon className="h-4 w-4" /><span>{item.label}</span>
                 {item.id === 'schedule' && schedule && scheduleConfirmed && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sky-500 px-1 text-[10px] font-bold text-white">{schedule.days.length}</span>}
               </a>);})}
