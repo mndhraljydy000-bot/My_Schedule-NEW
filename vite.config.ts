@@ -78,5 +78,37 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // Keep stable framework, data-client, and icon chunks separate from app code.
+        // This reduces the largest entry chunk and lets browsers cache shared vendors
+        // independently without changing component rendering or application behavior.
+        manualChunks(id) {
+          const moduleId = id.replace(/\\\\/g, '/');
+
+          if (
+            moduleId.includes('/node_modules/react/') ||
+            moduleId.includes('/node_modules/react-dom/') ||
+            moduleId.includes('/node_modules/react-router-dom/') ||
+            moduleId.includes('/node_modules/@remix-run/router/') ||
+            moduleId.includes('/node_modules/scheduler/')
+          ) {
+            return 'framework-vendor';
+          }
+
+          if (moduleId.includes('/node_modules/@supabase/')) {
+            return 'supabase-vendor';
+          }
+
+          if (moduleId.includes('/node_modules/lucide-react/')) {
+            return 'icons-vendor';
+          }
+
+          return undefined;
+        },
+      },
+    },
+  },
   server: { host: true, port: 5173 },
 });
