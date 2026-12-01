@@ -15,7 +15,7 @@ import {
   Coffee, Lock, AlertCircle, Flame, CheckCheck, Clock, Check, RefreshCw,
   CalendarClock, Plane, X, NotebookPen, ArrowRight,
 } from 'lucide-react';
-import { todayISO, addDaysISO, formatArabicDateShort } from '../utils/scheduler';
+import { todayISO, addDaysISO } from '../utils/scheduler';
 
 const TASK_ICONS = { video: PlayCircle, test: FileText, review: RefreshCw } as const;
 const TASK_COLORS = { video: 'text-sky-400', test: 'text-gold-300', review: 'text-emerald-400' } as const;
@@ -34,10 +34,10 @@ function useLiveCountdown(iso: string | null): Countdown {
 export default function MySchedule() {
   const {
     schedule, scheduleConfirmed, confirmSchedule, selectedSources,
-    toggleTaskDone, confirmDay, clearSchedule, setPage, generateSchedule,
-    inputs, scheduleConfig, progress, completedDays, streak,
+    toggleTaskDone, confirmDay, clearSchedule, setPage,
+    scheduleConfig, progress, completedDays, streak,
     totalTasks, completedTasks, showDeleteWarning, setShowDeleteWarning, postponeTasks,
-    telegramVerified, setTelegramGate, setTelegramVerified,
+    telegramVerified, setTelegramVerified,
   } = useApp();
 
   const [selectedDayIdx, setSelectedDayIdx] = useState(0);

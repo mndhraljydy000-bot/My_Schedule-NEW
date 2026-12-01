@@ -1,6 +1,6 @@
 import type { Page } from '../data/sources';
 import { PAGE_PATHS } from './routes';
-import { PAGE_SEO, SITE_URL } from './seo-data';
+import { LOGIN_SEO, PAGE_SEO, SITE_URL } from './seo-data';
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -22,15 +22,26 @@ function upsertCanonical(href: string) {
   el.href = href;
 }
 
-export function applyPageSeo(page: Page) {
-  const { title, description } = PAGE_SEO[page];
-  const url = `${SITE_URL}${PAGE_PATHS[page]}`;
-  document.title = title;
-  upsertMeta('name', 'description', description);
-  upsertMeta('property', 'og:title', title);
-  upsertMeta('property', 'og:description', description);
+function applyMetadata(
+  metadata: { title: string; description: string; indexable: boolean },
+  url: string,
+) {
+  document.title = metadata.title;
+  upsertMeta('name', 'description', metadata.description);
+  upsertMeta('property', 'og:title', metadata.title);
+  upsertMeta('property', 'og:description', metadata.description);
   upsertMeta('property', 'og:url', url);
-  upsertMeta('name', 'twitter:title', title);
-  upsertMeta('name', 'twitter:description', description);
+  upsertMeta('name', 'twitter:title', metadata.title);
+  upsertMeta('name', 'twitter:description', metadata.description);
+  upsertMeta('name', 'robots', metadata.indexable ? 'index,follow,max-image-preview:large' : 'noindex,nofollow,noarchive');
+  upsertMeta('name', 'googlebot', metadata.indexable ? 'index,follow,max-image-preview:large' : 'noindex,nofollow,noarchive');
   upsertCanonical(url);
+}
+
+export function applyPageSeo(page: Page) {
+  applyMetadata(PAGE_SEO[page], `${SITE_URL}${PAGE_PATHS[page]}`);
+}
+
+export function applyLoginSeo() {
+  applyMetadata(LOGIN_SEO, `${SITE_URL}/login`);
 }

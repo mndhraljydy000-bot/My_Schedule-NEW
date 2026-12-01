@@ -21,3 +21,6 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Vite-generated temporary config bundles
+vite.config.ts.timestamp-*

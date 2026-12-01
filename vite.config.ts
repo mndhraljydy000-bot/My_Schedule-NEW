@@ -60,16 +60,6 @@ export default defineConfig({
               cacheableResponse: { statuses: [0, 200] },
             },
           },
-          {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'supabase-api',
-              networkTimeoutSeconds: 10,
-              cacheableResponse: { statuses: [0, 200] },
-              expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 },
-            },
-          },
         ],
       },
       devOptions: {
@@ -78,5 +68,34 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // Keep shared framework and data-client dependencies separate from route chunks.
+        // This reduces repeated vendor bytes while preserving tree-shaking for icons.
+        manualChunks(id) {
+          const moduleId = id;
+
+          if (
+            moduleId.includes('/node_modules/react/') ||
+            moduleId.includes('/node_modules/react-dom/') ||
+            moduleId.includes('/node_modules/react-router-dom/') ||
+            moduleId.includes('/node_modules/react-router/') ||
+            moduleId.includes('/node_modules/@remix-run/router/') ||
+            moduleId.includes('/node_modules/scheduler/')
+          ) {
+            return 'framework-vendor';
+          }
+
+          if (moduleId.includes('/node_modules/@supabase/')) {
+            return 'supabase-vendor';
+          }
+
+
+          return undefined;
+        },
+      },
+    },
+  },
   server: { host: true, port: 5173 },
 });

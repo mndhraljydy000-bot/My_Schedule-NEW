@@ -4,11 +4,16 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.tsx';
 import './index.css';
 import { registerSW } from 'virtual:pwa-register';
-import ReactGA from 'react-ga4';
+import { initializeAnalytics } from './utils/analytics';
 
-ReactGA.initialize('G-VQMDSLDKK7');
+initializeAnalytics();
 
 registerSW({ immediate: true });
+
+// Remove the legacy runtime cache that previously stored Supabase API responses.
+if ('caches' in window) {
+  void window.caches.delete('supabase-api').catch(() => undefined);
+}
 
 const container = document.getElementById('root')!;
 const app = (

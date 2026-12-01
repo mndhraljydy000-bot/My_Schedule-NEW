@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { PAGE_PATHS } from '../utils/routes';
+import { preloadPage } from '../utils/page-preload';
 
 const NAV_ITEMS: { id: Page; label: string; icon: typeof Home }[] = [
   { id: 'home', label: 'الرئيسية', icon: Home },
@@ -53,14 +54,14 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-ink-700/60 bg-ink-950/85 backdrop-blur-xl">
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-        <a href={PAGE_PATHS.home} onClick={(e) => handleNav('home', e)} className="flex items-center gap-2.5 transition-transform hover:scale-[1.02]">
+        <a href={PAGE_PATHS.home} onPointerEnter={() => preloadPage('home')} onFocus={() => preloadPage('home')} onTouchStart={() => preloadPage('home')} onClick={(e) => handleNav('home', e)} className="flex items-center gap-2.5 transition-transform hover:scale-[1.02]">
           <div className="relative grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-gold-300 to-gold-600 shadow-glow-gold"><Brain className="h-5 w-5 text-ink-950" strokeWidth={2.5} /></div>
           <div className="text-right leading-tight"><div className="font-display text-lg font-extrabold text-white">منظومة المذاكرة</div><div className="text-[10px] font-medium text-gold-300/80">جدول ذكي للقدرات والتحصيلي</div></div>
         </a>
 
         <div className="hidden items-center gap-1.5 md:flex">
           {NAV_ITEMS.map((item) => { const Icon = item.icon; const active = page === item.id; return (
-            <a key={item.id} href={PAGE_PATHS[item.id]} onClick={(e) => handleNav(item.id, e)} className={`group relative flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all ${active ? 'bg-ink-700/70 text-gold-300 shadow-soft' : 'text-ink-200 hover:bg-ink-800/60 hover:text-white'}`}>
+            <a key={item.id} href={PAGE_PATHS[item.id]} onPointerEnter={() => preloadPage(item.id)} onFocus={() => preloadPage(item.id)} onTouchStart={() => preloadPage(item.id)} onClick={(e) => handleNav(item.id, e)} className={`group relative flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all ${active ? 'bg-ink-700/70 text-gold-300 shadow-soft' : 'text-ink-200 hover:bg-ink-800/60 hover:text-white'}`}>
               <Icon className={`h-4 w-4 ${active ? 'text-gold-300' : 'text-ink-300 group-hover:text-gold-300'}`} /><span>{item.label}</span>
               {item.id === 'schedule' && schedule && scheduleConfirmed && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sky-500 px-1 text-[10px] font-bold text-white">{schedule.days.length}</span>}
               {active && <span className="absolute -bottom-px left-1/2 h-0.5 w-8 -translate-x-1/2 rounded-full bg-gold-400" />}
@@ -93,7 +94,7 @@ export default function Navbar() {
         <div className="border-t border-ink-700/60 bg-ink-900/95 px-4 py-3 md:hidden">
           <div className="grid grid-cols-2 gap-2">
             {NAV_ITEMS.map((item) => { const Icon = item.icon; const active = page === item.id; return (
-              <a key={item.id} href={PAGE_PATHS[item.id]} onClick={(e) => handleNav(item.id, e)} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all ${active ? 'bg-ink-700/70 text-gold-300' : 'bg-ink-800/50 text-ink-200'}`}>
+              <a key={item.id} href={PAGE_PATHS[item.id]} onPointerEnter={() => preloadPage(item.id)} onFocus={() => preloadPage(item.id)} onTouchStart={() => preloadPage(item.id)} onClick={(e) => handleNav(item.id, e)} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all ${active ? 'bg-ink-700/70 text-gold-300' : 'bg-ink-800/50 text-ink-200'}`}>
                 <Icon className="h-4 w-4" /><span>{item.label}</span>
                 {item.id === 'schedule' && schedule && scheduleConfirmed && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sky-500 px-1 text-[10px] font-bold text-white">{schedule.days.length}</span>}
               </a>);})}
