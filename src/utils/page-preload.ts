@@ -1,7 +1,7 @@
 import type { Page } from '../data/sources';
 
 export function preloadPage(page: Page): void {
-  let request: Promise<unknown>;
+  let request: Promise<unknown> | null = null;
 
   switch (page) {
     case 'home':
@@ -22,5 +22,5 @@ export function preloadPage(page: Page): void {
   }
 
   // Navigation must not fail because a speculative prefetch failed.
-  void request.catch(() => undefined);
+  if (request) void request.catch(() => undefined);
 }
