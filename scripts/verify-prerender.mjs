@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { gzipSync, brotliCompressSync } from 'node:zlib';
 import { join } from 'node:path';
 
 const dist = join(process.cwd(), 'dist');
@@ -46,6 +47,8 @@ for (const page of pages) {
   if (page.indexable) {
     assert.ok(robots.includes('index,follow') && !robots.includes('noindex'), 'Public page was marked noindex: ' + page.path);
     assert.ok(googlebot.includes('index,follow') && !googlebot.includes('noindex'), 'Public page has incorrect Googlebot directive: ' + page.path);
+    assert.ok(html.includes('href="/qiyas"'), 'Public page is missing the Qiyas internal link: ' + page.path);
+    assert.ok(html.includes('href="/tahsili"'), 'Public page is missing the Tahsili internal link: ' + page.path);
 
     const structured = readJsonLd(html, page.path);
     assert.equal(structured['@context'], 'https://schema.org', 'Wrong JSON-LD context: ' + page.path);
@@ -80,4 +83,38 @@ for (const agent of ['Googlebot', 'bingbot', 'OAI-SearchBot', 'ChatGPT-User']) {
 }
 assert.ok(robotsTxt.includes('Sitemap: ' + site + '/sitemap.xml'), 'robots.txt sitemap URL is incorrect');
 
-console.log('[verify-prerender] six routes, titles, robots directives, canonicals, structured data, navigation and sitemap checks passed');
+const assetsDir = join(dist, 'assets');
+assert.ok(existsSync(assetsDir), 'Missing Vite assets directory');
+const jsFiles = readdirSync(assetsDir).filter((file) => file.endsWith('.js'));
+assert.ok(jsFiles.length > 0, 'No JavaScript assets were generated');
+
+const bundleMetrics = jsFiles.map((file) => {
+  const bytes = readFileSync(join(assetsDir, file));
+  return {
+    file,
+    rawBytes: bytes.length,
+    gzipBytes: gzipSync(bytes).length,
+    brotliBytes: brotliCompressSync(bytes).length,
+  };
+});
+const largestBundle = Math.max(...bundleMetrics.map((item) => item.rawBytes));
+const totalRawBytes = bundleMetrics.reduce((sum, item) => sum + item.rawBytes, 0);
+const totalGzipBytes = bundleMetrics.reduce((sum, item) => sum + item.gzipBytes, 0);
+const totalBrotliBytes = bundleMetrics.reduce((sum, item) => sum + item.brotliBytes, 0);
+const oversizedBundles = bundleMetrics.filter((item) => item.rawBytes > 500 * 1024);
+
+assert.equal(
+  oversizedBundles.length,
+  0,
+  'JavaScript chunk exceeds the 500 KiB budget: ' + oversizedBundles.map((item) => item.file + ' (' + item.rawBytes + ' bytes)').join(', '),
+);
+
+console.log('[verify-bundle]', JSON.stringify({
+  chunks: bundleMetrics.length,
+  largestChunkBytes: largestBundle,
+  totalRawBytes,
+  totalGzipBytes,
+  totalBrotliBytes,
+  chunks: bundleMetrics.sort((a, b) => b.rawBytes - a.rawBytes),
+}, null, 2));
+console.log('[verify-prerender] six routes, titles, robots directives, canonicals, structured data, internal navigation, sitemap and bundle budget checks passed');
