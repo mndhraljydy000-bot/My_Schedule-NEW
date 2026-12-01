@@ -8,6 +8,7 @@ const rootDir = join(__dirname, '..');
 const distDir = join(rootDir, 'dist');
 
 const SITE_URL = 'https://my-schedule-black.vercel.app';
+const SITE_NAME = 'منظومة المذاكرة';
 
 if (!existsSync(distDir)) {
   console.error('[prerender] dist/ not found — run vite build first');
@@ -18,7 +19,7 @@ const baseHtml = readFileSync(join(distDir, 'index.html'), 'utf-8');
 
 // Bundle the SSR entry (App rendered under react-dom/server) to run in Node
 const ssrOutDir = join(rootDir, '.ssr-build');
-const ssrBundle = await build({
+await build({
   entryPoints: [join(rootDir, 'src/ssr-entry.tsx')],
   bundle: true,
   outdir: ssrOutDir,
@@ -55,22 +56,70 @@ function setMeta(html, attr, key, content) {
   const pattern = new RegExp(`<meta\\s+${attr}="${key}"[^>]*content="[^"]*"`, 'i');
   const replacement = `<meta ${attr}="${key}" content="${escapeHtml(content)}"`;
   if (pattern.test(html)) return html.replace(pattern, replacement);
-  return html.replace('</head>', `  <meta ${attr}="${key}" content="${escapeHtml(content)}" />\n  </head>`);
+  return html.replace('</head>', `  <meta ${attr}="${key}" content="${escapeHtml(content)}" />\\n  </head>`);
 }
 
 function setTitle(html, title) {
-  return html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`);
+  return html.replace(/<title>[\\s\\S]*?<\\/title>/, `<title>${escapeHtml(title)}</title>`);
 }
 
 function setCanonical(html, url) {
-  const pattern = /<link\s+rel="canonical"[^>]*href="[^"]*"/i;
+  const pattern = /<link\\s+rel="canonical"[^>]*href="[^"]*"/i;
   const replacement = `<link rel="canonical" href="${url}"`;
   if (pattern.test(html)) return html.replace(pattern, replacement);
-  return html.replace('</head>', `  <link rel="canonical" href="${url}" />\n  </head>`);
+  return html.replace('</head>', `  <link rel="canonical" href="${url}" />\\n  </head>`);
 }
 
-function setJsonLdUrl(html, url) {
-  return html.replace(/"url":\s*"[^"]*"/, `"url": "${url}"`);
+function setJsonLd(html, page, metadata, url) {
+  const websiteId = `${SITE_URL}/#website`;
+  const graph = [
+    {
+      '@type': 'WebSite',
+      '@id': websiteId,
+      url: `${SITE_URL}/`,
+      name: SITE_NAME,
+      inLanguage: 'ar-SA',
+    },
+    {
+      '@type': 'WebApplication',
+      '@id': `${SITE_URL}/#application`,
+      name: SITE_NAME,
+      description: 'منصة ويب مجانية باللغة العربية لتنظيم الاستعداد لاختباري القدرات العامة والتحصيلي.',
+      url: `${SITE_URL}/`,
+      applicationCategory: 'EducationalApplication',
+      operatingSystem: 'Any',
+      inLanguage: 'ar-SA',
+      isPartOf: { '@id': websiteId },
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'SAR',
+      },
+    },
+    {
+      '@type': 'WebPage',
+      '@id': `${url}#webpage`,
+      url,
+      name: metadata.title,
+      description: metadata.description,
+      inLanguage: 'ar-SA',
+      isPartOf: { '@id': websiteId },
+      ...(page.key === 'qiyas'
+        ? { about: { '@type': 'Thing', name: 'اختبار القدرات العامة' } }
+        : {}),
+      ...(page.key === 'tahsili'
+        ? { about: { '@type': 'Thing', name: 'الاختبار التحصيلي' } }
+        : {}),
+    },
+  ];
+
+  const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
+    .replace(/</g, '\\u003c');
+  const script = `<script type="application/ld+json">${json}</script>`;
+  const pattern = /<script\\b[^>]*type="application\\/ld\\+json"[\\s\\S]*?<\\/script>/i;
+
+  if (pattern.test(html)) return html.replace(pattern, script);
+  return html.replace('</head>', `  ${script}\\n  </head>`);
 }
 
 function setRobots(html, indexable) {
@@ -80,32 +129,33 @@ function setRobots(html, indexable) {
 }
 
 function injectRootContent(html, appHtml) {
-  const rootPattern = /<div id="root"><\/div>/;
+  const rootPattern = /<div id="root"><\\/div>/;
   if (rootPattern.test(html)) {
     return html.replace(rootPattern, `<div id="root">${appHtml}</div>`);
   }
   // Fallback: replace empty or existing root content
-  return html.replace(/<div id="root">[\s\S]*?<\/div>\s*(?=<script|$)/, `<div id="root">${appHtml}</div>`);
+  return html.replace(/<div id="root">[\\s\\S]*?<\\/div>\\s*(?=<script|$)/, `<div id="root">${appHtml}</div>`);
 }
 
 for (const page of PAGES) {
   const url = `${SITE_URL}${page.path}`;
-  const meta = PAGE_META[page.key];
+  const metadata = PAGE_META[page.key];
 
   let html = baseHtml;
-  html = setTitle(html, meta.title);
-  html = setMeta(html, 'name', 'description', meta.description);
-  html = setMeta(html, 'property', 'og:title', meta.title);
-  html = setMeta(html, 'property', 'og:description', meta.description);
+  html = setTitle(html, metadata.title);
+  html = setMeta(html, 'name', 'description', metadata.description);
+  html = setMeta(html, 'property', 'og:title', metadata.title);
+  html = setMeta(html, 'property', 'og:description', metadata.description);
   html = setMeta(html, 'property', 'og:url', url);
-  html = setMeta(html, 'name', 'twitter:title', meta.title);
-  html = setMeta(html, 'name', 'twitter:description', meta.description);
-  html = setRobots(html, meta.indexable === true);
+  html = setMeta(html, 'name', 'twitter:title', metadata.title);
+  html = setMeta(html, 'name', 'twitter:description', metadata.description);
+  html = setRobots(html, metadata.indexable === true);
   html = setCanonical(html, url);
-  if (meta.indexable === true) {
-    html = setJsonLdUrl(html, url);
+
+  if (metadata.indexable === true) {
+    html = setJsonLd(html, page, metadata, url);
   } else {
-    html = html.replace(/<script\b[^>]*type="application\/ld\+json"[\s\S]*?<\/script>/gi, '');
+    html = html.replace(/<script\\b[^>]*type="application\\/ld\\+json"[\\s\\S]*?<\\/script>/gi, '');
   }
 
   const appHtml = renderPage(page.path);
