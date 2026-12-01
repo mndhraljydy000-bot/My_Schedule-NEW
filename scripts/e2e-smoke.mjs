@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 
 const baseUrl = 'http://127.0.0.1:4173';
 const supabaseHost = 'https://dfxjrhsfkiphofotlkti.supabase.co';
-const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4173', '--strictPort'], {
+const server = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4173', '--strictPort'], {
   stdio: 'ignore',
   detached: true,
   env: process.env,
