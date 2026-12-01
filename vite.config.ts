@@ -85,7 +85,7 @@ export default defineConfig({
         // This reduces the largest entry chunk and lets browsers cache shared vendors
         // independently without changing component rendering or application behavior.
         manualChunks(id) {
-          const moduleId = id.replace(/\\\\/g, '/');
+          const moduleId = id;
 
           if (
             moduleId.includes('/node_modules/react/') ||
