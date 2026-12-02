@@ -7,6 +7,7 @@ import { todayISO, addDaysISO, getDayOfWeek, daysBetween } from '../utils/schedu
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
 import { PAGE_PATHS, pathToPage } from '../utils/routes';
+import { trackEvent } from '../utils/analytics';
 
 export type { Page };
 
@@ -549,6 +550,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     setSchedule({ testType, startDate, endDate: endDateActual, days: reindexed, totalVideos, totalTests, warning: undefined });
     setScheduleConfirmed(false);
+    trackEvent('schedule_generated', { test_type: testType });
     return { success: true };
   };
 
