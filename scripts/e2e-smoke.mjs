@@ -184,6 +184,71 @@ try {
     console.log('[e2e] Tahsili: source/subject selection, generation, and confirmation passed');
   }
 
+  // Phase-end review regression: reviews must occupy their own dates
+  // between phases, with no duplicate dates, lost tasks, or empty study days.
+  {
+    const { context, page } = await createTestPage();
+    const pageErrors = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('link', { name: 'القدرات', exact: true }).click();
+    await waitForRoute(page, '/qiyas');
+    await page.getByRole('heading', { name: 'قسم القدرات' }).waitFor();
+
+    await page.locator('button').filter({ hasText: 'المعاصر' }).first().click();
+    await page.getByRole('button', { name: /إضافة تدريب كمي/ }).click();
+    await page.locator('button').filter({ hasText: 'المفكر' }).first().click();
+    await page.getByRole('button', { name: /التالي: إدخال البيانات والتواريخ/ }).click();
+
+    await page.locator('button.relative.h-7.w-12').click();
+    await page.getByRole('button', { name: /مراجعة مرحلية تلقائية/ }).click();
+
+    const numbers = page.locator('input[type="number"]');
+    await numbers.nth(0).fill('1'); // One day of review at the phase boundary.
+    await numbers.nth(1).fill('1'); // Foundation video.
+    await numbers.nth(3).fill('1'); // Training video.
+
+    const generate = page.getByRole('button', { name: /توليد الجدول الذكي/ });
+    await generate.waitFor({ state: 'visible' });
+    assert.equal(await generate.isDisabled(), false, 'Phase-review generation should be enabled after valid counts.');
+    await generate.click();
+    await page.getByRole('heading', { name: 'تأكيد الجدول' }).waitFor();
+
+    await page.waitForFunction(() => {
+      try {
+        const state = JSON.parse(localStorage.getItem('study-planner-state-v3') || '{}');
+        return Array.isArray(state.schedule?.days) && state.schedule.days.length > 0;
+      } catch {
+        return false;
+      }
+    });
+
+    const schedule = await page.evaluate(() => JSON.parse(localStorage.getItem('study-planner-state-v3') || '{}').schedule);
+    const dates = schedule.days.map((day) => day.date);
+    assert.equal(new Set(dates).size, dates.length, 'Phase reviews must not duplicate calendar dates.');
+
+    const foundationIndex = schedule.days.findIndex((day) => day.tasks.some((task) => task.sourceId === 'q-f1'));
+    const reviewIndices = schedule.days.map((day, index) => day.isReviewDay ? index : -1).filter((index) => index >= 0);
+    const trainingIndex = schedule.days.findIndex((day) => day.tasks.some((task) => task.sourceId === 'q-t2'));
+    assert.equal(foundationIndex >= 0, true, 'The foundation task must be present.');
+    assert.equal(reviewIndices.length, 1, 'Exactly one phase-review day should be inserted.');
+    assert.equal(trainingIndex > reviewIndices[0], true, 'Training must start after the phase-review day.');
+    assert.equal(reviewIndices[0] > foundationIndex, true, 'The phase-review day must follow foundation work.');
+
+    const actualTasks = schedule.days.flatMap((day) => day.tasks.filter((task) => task.type === 'video' || task.type === 'test'));
+    assert.equal(actualTasks.length, 2, 'All requested phase tasks must be retained.');
+    assert.equal(
+      schedule.days.every((day) => day.isRestDay || day.tasks.length > 0),
+      true,
+      'The generated schedule must not contain empty non-rest days after tasks are complete.'
+    );
+    assert.deepEqual(pageErrors, [], 'Phase-review generation should not produce uncaught browser errors.');
+
+    await context.close();
+    console.log('[e2e] phase-end review: unique dates, review order, task retention, and no empty study days passed');
+  }
+
   // Mobile navigation smoke test at a common phone viewport.
   {
     const { context, page } = await createTestPage({ width: 390, height: 844 });
