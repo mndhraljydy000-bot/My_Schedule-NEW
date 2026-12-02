@@ -3,7 +3,7 @@ name: SEO build verification
 on:
   push:
     branches:
-      - seo-only-review
+      - main
   pull_request:
     branches:
       - main

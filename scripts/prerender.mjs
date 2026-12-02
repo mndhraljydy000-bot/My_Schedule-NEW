@@ -80,22 +80,6 @@ function setJsonLd(html, page, metadata, url) {
       inLanguage: 'ar-SA',
     },
     {
-      '@type': 'WebApplication',
-      '@id': SITE_URL + '/#application',
-      name: SITE_NAME,
-      description: 'منصة ويب مجانية باللغة العربية لتنظيم الاستعداد لاختباري القدرات العامة والتحصيلي.',
-      url: SITE_URL + '/',
-      applicationCategory: 'EducationalApplication',
-      operatingSystem: 'Any',
-      inLanguage: 'ar-SA',
-      isPartOf: { '@id': websiteId },
-      offers: {
-        '@type': 'Offer',
-        price: '0',
-        priceCurrency: 'SAR',
-      },
-    },
-    {
       '@type': 'WebPage',
       '@id': url + '#webpage',
       url,
