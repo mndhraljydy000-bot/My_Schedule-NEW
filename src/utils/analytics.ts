@@ -1,4 +1,8 @@
 type PageView = { path: string; title: string };
+type AnalyticsEvent = {
+  name: string;
+  params: Record<string, string | number | boolean>;
+};
 type ReactGAClient = typeof import('react-ga4').default;
 type IdleDeadlineLike = { didTimeout: boolean; timeRemaining: () => number };
 type IdleWindow = Window & {
@@ -15,6 +19,7 @@ let enabled = false;
 let analyticsClient: ReactGAClient | null = null;
 let initialization: Promise<void> | null = null;
 const pendingPageViews: PageView[] = [];
+const pendingEvents: AnalyticsEvent[] = [];
 
 async function loadAnalytics(): Promise<void> {
   if (!enabled || initialization || analyticsClient) return;
@@ -37,6 +42,10 @@ async function loadAnalytics(): Promise<void> {
           page: pageView.path,
           title: pageView.title,
         });
+      }
+
+      for (const event of pendingEvents.splice(0)) {
+        ReactGA.event(event.name, event.params);
       }
     })
     .catch(() => {
@@ -90,4 +99,18 @@ export function trackPageView(path: string, title: string): void {
   }
 
   pendingPageViews.push({ path, title });
+}
+
+export function trackEvent(
+  name: string,
+  params: Record<string, string | number | boolean> = {},
+): void {
+  if (!enabled || typeof window === 'undefined') return;
+
+  if (analyticsClient) {
+    analyticsClient.event(name, params);
+    return;
+  }
+
+  pendingEvents.push({ name, params });
 }
