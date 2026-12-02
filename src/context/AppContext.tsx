@@ -471,40 +471,91 @@ export function AppProvider({ children }: { children: ReactNode }) {
       let ti = 0;
       let sinceReview = 0;
       let curPhase = flatTasks[0]?.phase ?? '';
-      for (let d = 0; d < dates.length; d++) {
-        const date = dates[d];
-        let isReview = false;
-        if (reviewConfig.enabled) {
-          if (reviewConfig.mode === 'weekly-days' && reviewConfig.weeklyDays.includes(getDayOfWeek(date))) isReview = true;
-          else if (reviewConfig.mode === 'interval-days' && sinceReview >= intervalDays) isReview = true;
-          else if (reviewConfig.mode === 'phase-end' && flatTasks[ti] && flatTasks[ti].phase !== curPhase && curPhase) {
-            const prevPhase = curPhase;
-            for (let r = 0; r < phaseReviewDays && d < dates.length; r++) {
-              out.push({ dayIndex: out.length, date: dates[d], tasks: [{ id: `rev-${out.length}`, type: 'review', label: `مراجعة مرحلية - ${prevPhase}`, sourceId: 'review', done: false }], phase: 'مراجعة', isReviewDay: true, done: false });
-              d++;
-            }
-            if (d < dates.length) curPhase = flatTasks[ti]?.phase ?? curPhase;
-            sinceReview = 0;
+      let dateIdx = 0;
+
+      // Keep the date cursor separate from the emitted day. This prevents a
+      // phase-review loop from reusing the date captured before the review days.
+      while (dateIdx < dates.length && ti < flatTasks.length) {
+        if (
+          reviewConfig.enabled &&
+          reviewConfig.mode === 'phase-end' &&
+          curPhase &&
+          flatTasks[ti].phase !== curPhase
+        ) {
+          const previousPhase = curPhase;
+          for (let r = 0; r < phaseReviewDays && dateIdx < dates.length; r++) {
+            out.push({
+              dayIndex: out.length,
+              date: dates[dateIdx],
+              tasks: [{
+                id: `rev-${out.length}`,
+                type: 'review',
+                label: `مراجعة مرحلية - ${previousPhase}`,
+                sourceId: 'review',
+                done: false,
+              }],
+              phase: 'مراجعة',
+              isReviewDay: true,
+              done: false,
+            });
+            dateIdx++;
           }
-        }
-        if (d >= dates.length) break;
-        const dayTasks: ScheduleTask[] = [];
-        if (!isReview) {
-          const phase = flatTasks[ti]?.phase ?? curPhase;
-          for (let t = 0; t < tpd && ti < flatTasks.length; t++) {
-            const ft = flatTasks[ti];
-            dayTasks.push({ id: `${d}-${t}`, type: ft.type, label: ft.label, sourceId: ft.sourceId, done: false });
-            ti++;
-          }
-          sinceReview++;
-          out.push({ dayIndex: out.length, date, tasks: dayTasks, phase, isReviewDay: false, done: false });
-        } else {
-          dayTasks.push({ id: `rev-${d}`, type: 'review', label: 'يوم مراجعة - راجع ما سبق', sourceId: 'review', done: false });
+          curPhase = flatTasks[ti]?.phase ?? curPhase;
           sinceReview = 0;
-          out.push({ dayIndex: out.length, date, tasks: dayTasks, phase: 'مراجعة', isReviewDay: true, done: false });
+          if (dateIdx >= dates.length) break;
         }
-        if (ti >= flatTasks.length && !reviewConfig.enabled) break;
+
+        const date = dates[dateIdx];
+        const isWeeklyReview = reviewConfig.enabled &&
+          reviewConfig.mode === 'weekly-days' &&
+          reviewConfig.weeklyDays.includes(getDayOfWeek(date));
+        const isIntervalReview = reviewConfig.enabled &&
+          reviewConfig.mode === 'interval-days' &&
+          sinceReview >= intervalDays;
+
+        if (isWeeklyReview || isIntervalReview) {
+          out.push({
+            dayIndex: out.length,
+            date,
+            tasks: [{
+              id: `rev-${out.length}`,
+              type: 'review',
+              label: 'يوم مراجعة - راجع ما سبق',
+              sourceId: 'review',
+              done: false,
+            }],
+            phase: 'مراجعة',
+            isReviewDay: true,
+            done: false,
+          });
+          sinceReview = 0;
+          dateIdx++;
+          continue;
+        }
+
+        const phase = flatTasks[ti]?.phase ?? curPhase;
+        const dayTasks: ScheduleTask[] = [];
+        for (let t = 0; t < tpd && ti < flatTasks.length; t++) {
+          const ft = flatTasks[ti];
+          // In phase-end mode, finish the current phase before assigning a
+          // task from the next phase, so its review days always come first.
+          if (reviewConfig.enabled && reviewConfig.mode === 'phase-end' && ft.phase !== phase) break;
+          dayTasks.push({ id: `${out.length}-${t}`, type: ft.type, label: ft.label, sourceId: ft.sourceId, done: false });
+          ti++;
+        }
+
+        out.push({
+          dayIndex: out.length,
+          date,
+          tasks: dayTasks,
+          phase,
+          isReviewDay: false,
+          done: false,
+        });
+        sinceReview++;
+        dateIdx++;
       }
+
       return { days: out, taskIdx: ti };
     };
 
@@ -516,8 +567,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       } else if (reviewConfig.mode === 'interval-days') {
         estimatedReviewDays = Math.floor(studyDates.length / (intervalDays + 1));
       } else if (reviewConfig.mode === 'phase-end') {
-        const phases = new Set(flatTasks.map(t => t.phase));
-        estimatedReviewDays = phases.size * phaseReviewDays;
+        let phaseTransitions = 0;
+        for (let i = 1; i < flatTasks.length; i++) {
+          if (flatTasks[i].phase !== flatTasks[i - 1].phase) phaseTransitions++;
+        }
+        estimatedReviewDays = phaseTransitions * phaseReviewDays;
       }
     }
 
@@ -527,7 +581,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     const tasksPerDay = Math.max(1, Math.ceil(flatTasks.length / nonReviewDays));
-    const { days } = buildDays(studyDates, tasksPerDay);
+    const { days, taskIdx } = buildDays(studyDates, tasksPerDay);
+    if (taskIdx < flatTasks.length) {
+      return {
+        success: false,
+        error: 'الأيام المتاحة لا تكفي لإكمال جميع المهام وأيام المراجعة. مدّد تاريخ النهاية أو قلّل عدد المهام أو أيام المراجعة.',
+      };
+    }
 
     // Insert rest days for off days that fall between scheduled days
     const fullDays: ScheduleDay[] = [];
