@@ -41,7 +41,7 @@ for (const page of pages) {
   assert.ok(html.includes('<link rel="canonical" href="' + url + '"'), 'Wrong canonical: ' + page.path);
   assert.ok(html.includes('<h1'), 'Missing H1: ' + page.path);
   if (page.indexable) {
-    const h1Count = (html.match(/<h1\\b/gi) || []).length;
+    const h1Count = (html.match(/<h1\b/gi) || []).length;
     assert.equal(h1Count, 1, 'Expected exactly one H1 on public page: ' + page.path);
   }
   assert.ok(/<title>[^<]+<\/title>/.test(html), 'Missing title: ' + page.path);
@@ -74,14 +74,14 @@ assert.ok(home.includes('href="/qiyas"'), 'Home navigation is missing the Qiyas 
 assert.ok(home.includes('href="/tahsili"'), 'Home navigation is missing the Tahsili link');
 
 const llms = readFileSync(join(dist, 'llms.txt'), 'utf8');
-assert.match(llms, /^#\\s+منظومة المذاكرة/m, 'Missing llms.txt title');
+assert.match(llms, /^#\s+منظومة المذاكرة/m, 'Missing llms.txt title');
 for (const path of ['/', '/qiyas', '/tahsili']) {
   assert.ok(llms.includes(site + path), 'llms.txt is missing public page: ' + path);
 }
 
-const indexNowKeyFiles = readdirSync(dist).filter((file) => /^[a-f0-9]{32}\\.txt$/i.test(file));
+const indexNowKeyFiles = readdirSync(dist).filter((file) => /^[a-f0-9]{32}\.txt$/i.test(file));
 assert.equal(indexNowKeyFiles.length, 1, 'Expected one IndexNow key file at the site root');
-const indexNowKey = indexNowKeyFiles[0].replace(/\\.txt$/i, '');
+const indexNowKey = indexNowKeyFiles[0].replace(/\.txt$/i, '');
 assert.equal(readFileSync(join(dist, indexNowKeyFiles[0]), 'utf8').trim(), indexNowKey, 'IndexNow key file must contain only its key');
 
 const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
