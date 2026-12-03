@@ -4,7 +4,7 @@ import type {
   Page, TestType, Source, SourceInput, Schedule, ScheduleDay, ScheduleTask, ReviewMode,
 } from '../data/sources';
 import { todayISO, addDaysISO, getDayOfWeek, daysBetween } from '../utils/scheduler';
-import { supabase } from '../lib/supabase';
+import { getSupabaseClient } from '../lib/supabase-loader';
 import { useAuth } from './AuthContext';
 import { PAGE_PATHS, pathToPage } from '../utils/routes';
 import { trackEvent } from '../utils/analytics';
@@ -191,6 +191,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     (async () => {
       setCloudSyncing(true);
+      const supabase = await getSupabaseClient();
       const { data, error } = await supabase
         .from('user_schedules')
         .select('schedule_data')
@@ -227,6 +228,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user || !isRestored || cloudSyncing) return;
     const timer = setTimeout(async () => {
+      const supabase = await getSupabaseClient();
       const data = getStateSnapshot();
       await supabase.from('user_schedules').upsert(
         { user_id: user.id, schedule_data: data, updated_at: new Date().toISOString() },
