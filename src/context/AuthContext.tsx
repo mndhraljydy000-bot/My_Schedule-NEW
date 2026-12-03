@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+import { getSupabaseClient } from '../lib/supabase-loader';
 
 interface AuthContextValue {
   user: User | null;
@@ -18,30 +18,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-    });
+    let active = true;
+    let unsubscribe: (() => void) | null = null;
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
-    });
+    // Defer the Supabase client bundle until after the initial render.
+    void getSupabaseClient()
+      .then((supabase) => {
+        if (!active) return;
 
-    return () => subscription.unsubscribe();
+        void supabase.auth.getSession()
+          .then(({ data }) => {
+            if (active) setSession(data.session);
+          })
+          .catch(() => undefined);
+
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+          if (active) setSession(nextSession);
+        });
+        unsubscribe = () => subscription.unsubscribe();
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
   }, []);
 
   const signIn = async (email: string, password: string): Promise<string | null> => {
+    const supabase = await getSupabaseClient();
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return error.message;
     return null;
   };
 
   const signUp = async (email: string, password: string): Promise<string | null> => {
+    const supabase = await getSupabaseClient();
     const { error } = await supabase.auth.signUp({ email, password });
     if (error) return error.message;
     return null;
   };
 
   const signOut = async () => {
+    const supabase = await getSupabaseClient();
     await supabase.auth.signOut();
   };
 
