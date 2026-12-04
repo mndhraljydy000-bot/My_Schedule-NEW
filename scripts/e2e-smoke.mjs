@@ -196,6 +196,29 @@ try {
     console.log('[e2e] mobile: menu and route navigation passed');
   }
 
+  // A failed dynamic import must not leave authentication or its submit button
+  // stuck in a loading state. This simulates a transient Supabase chunk failure.
+  {
+    const { context, page } = await createTestPage();
+    const pageErrors = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    await page.route(/\\/assets\\/supabase-[^/]+\\.js(?:\\?.*)?$/, (route) => route.abort());
+
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
+    await waitForRoute(page, '/login');
+    await page.locator('input[type="email"]').fill('student@example.com');
+    await page.locator('input[type="password"]').fill('test-password');
+    const submit = page.getByRole('button', { name: 'دخول', exact: true });
+    await submit.click();
+    await page.getByText('حدث خطأ، حاول مجدداً').waitFor();
+    assert.equal(await submit.isDisabled(), false, 'Authentication should recover from a failed Supabase chunk load.');
+    assert.deepEqual(pageErrors, [], 'A failed Supabase chunk should not become an uncaught browser error.');
+
+    await context.close();
+    console.log('[e2e] Supabase chunk failure: auth error mapping and loading recovery passed');
+  }
+
   console.log('[e2e] all browser smoke tests passed');
 } finally {
   if (browser) await browser.close();
