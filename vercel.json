@@ -5,7 +5,6 @@
     { "source": "/tahsili", "destination": "/tahsili.html" },
     { "source": "/schedule", "destination": "/schedule.html" },
     { "source": "/notes", "destination": "/notes.html" },
-    { "source": "/login", "destination": "/login.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/login", "destination": "/login.html" }
   ]
 }
