@@ -42,7 +42,19 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
+        // Supabase is imported on demand. Do not download its chunks for every
+        // anonymous PWA install; cache them at runtime after auth first needs them.
+        globIgnores: ['**/supabase-*.js'],
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /^\\/assets\\/supabase-[^/]+\\.js$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'supabase-runtime-chunks',
+              expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com',
             handler: 'CacheFirst',
