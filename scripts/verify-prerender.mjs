@@ -49,7 +49,7 @@ for (const page of pages) {
       for (const term of ['ناصر عبدالكريم', 'يلو', 'غشام', 'إينشتاين', 'الرياضيات', 'الفيزياء', 'الكيمياء', 'الأحياء']) {
         assert.ok(html.includes(term), 'Tahsili prerendered HTML is missing initial content: ' + term);
       }
-      assert.match(html, /<details[^>]*>[\\s\\S]*ناصر عبدالكريم[\\s\\S]*الرياضيات/, 'Tahsili source and subject choices should be present in native disclosure HTML');
+      assert.match(html, /<details[^>]*>[\s\S]*ناصر عبدالكريم[\s\S]*الرياضيات/, 'Tahsili source and subject choices should be present in native disclosure HTML');
     }
     const h1Count = (html.match(/<h1\b/gi) || []).length;
     assert.equal(h1Count, 1, 'Expected exactly one H1 on public page: ' + page.path);
@@ -129,7 +129,7 @@ assert.ok(!rewriteSources.some((source) => source === '/(.*)' || source === '/:p
 
 const serviceWorkerConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
 assert.ok(serviceWorkerConfig.includes('navigateFallbackDenylist'), 'Workbox must exclude prerendered SEO routes from the SPA navigation fallback');
-assert.match(serviceWorkerConfig, /qiyas[\\s\\S]*tahsili/, 'Workbox denylist must include both SEO routes');
+assert.match(serviceWorkerConfig, /qiyas[\s\S]*tahsili/, 'Workbox denylist must include both SEO routes');
 
 const assetsDir = join(dist, 'assets');
 assert.ok(existsSync(assetsDir), 'Missing Vite assets directory');
