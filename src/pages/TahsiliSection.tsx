@@ -99,22 +99,16 @@ export default function TahsiliSection() {
           </div>
         )}
 
-        <section aria-labelledby="tahsili-guide-title" className="mx-auto mt-14 max-w-3xl border-t border-ink-700/70 pt-8 text-right">
-          <h2 id="tahsili-guide-title" className="font-display text-xl font-bold text-white sm:text-2xl">طريقة إعداد جدول مذاكرة التحصيلي</h2>
-          <p className="mt-3 text-sm leading-8 text-ink-300">
-            تتيح لك منظومة المذاكرة إعداد جدول للتحصيلي بحسب المصدر والمواد التي تريد دراستها، بدل التقيد بجدول واحد يناسب جميع الطلاب. تبدأ باختيار المصدر الذي تذاكر منه، ثم تحدد المواد التي تريد إضافتها إلى خطتك.
-          </p>
-
-          <h3 className="mt-6 font-display text-base font-bold text-white">اختيار المصدر والمواد</h3>
-          <p className="mt-2 text-sm leading-8 text-ink-300">
-            افتح قائمة المصادر واختر المصدر الذي تعتمد عليه، ثم حدد المواد المناسبة لك من الرياضيات والفيزياء والكيمياء والأحياء. يمكنك اختيار أكثر من مادة من المصدر نفسه.
-          </p>
-
-          <h3 className="mt-6 font-display text-base font-bold text-white">تخصيص فترة المذاكرة وترتيبها</h3>
-          <p className="mt-2 text-sm leading-8 text-ink-300">
-            أدخل عدد فيديوهات الشرح والاختبارات لكل مادة، وحدد تاريخ البداية والنهاية وأيام الإجازة. ويمكنك ترتيب المواد وضبط أيام المراجعة قبل إنشاء الجدول. بعد ذلك تُوزّع المهام على التقويم لتتابع تقدمك وإنجازك اليومي.
-          </p>
-        </section>
+        {!showInputs && (
+          <details className="mx-auto mt-8 max-w-5xl border-t border-ink-700/50 pt-4 text-right">
+            <summary className="cursor-pointer text-sm font-semibold text-ink-300 transition-colors hover:text-white">
+              طريقة استخدام جدول التحصيلي
+            </summary>
+            <p className="mt-3 max-w-3xl text-xs leading-7 text-ink-400 sm:text-sm">
+              اختر مصدر التحصيلي ثم المواد التي تريد مذاكرتها من الرياضيات والفيزياء والكيمياء والأحياء. أدخل عدد الفيديوهات والاختبارات، وحدد فترة المذاكرة وأيام الإجازة وترتيب المواد والمراجعة؛ لتوزيع المهام على تقويمك.
+            </p>
+          </details>
+        )}
       </div>
     </div>
   );
