@@ -123,6 +123,7 @@ assert.ok(
 
 
 const vercelConfig = JSON.parse(readFileSync(join(process.cwd(), 'vercel.json'), 'utf8'));
+assert.equal(vercelConfig.trailingSlash, false, 'Vercel must redirect trailing-slash URLs to canonical paths');
 const rewriteSources = (vercelConfig.rewrites ?? []).map((rewrite) => rewrite.source);
 assert.ok(rewriteSources.includes('/qiyas') && rewriteSources.includes('/tahsili'), 'Vercel must keep explicit rewrites for SEO routes');
 assert.ok(!rewriteSources.some((source) => source === '/(.*)' || source === '/:path*'), 'Vercel must not rewrite every unknown URL to the home page');
