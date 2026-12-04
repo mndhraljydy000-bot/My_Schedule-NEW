@@ -111,12 +111,23 @@ try {
   {
     const { context, page } = await createTestPage();
     const pageErrors = [];
+    const supabaseChunkRequests = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith('/assets/supabase-')) supabaseChunkRequests.push(url.pathname);
+    });
 
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: 'القدرات', exact: true }).click();
     await waitForRoute(page, '/qiyas');
     await page.getByRole('heading', { name: 'قسم القدرات' }).waitFor();
+    await page.waitForTimeout(500);
+    assert.deepEqual(
+      supabaseChunkRequests,
+      [],
+      'Anonymous visitors must not download Supabase chunks before choosing an auth action.',
+    );
 
     await page.locator('button').filter({ hasText: 'المعاصر' }).first().click();
     await page.getByRole('button', { name: /التالي: إدخال البيانات والتواريخ/ }).click();
