@@ -31,14 +31,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    const cleanup = () => {
+      active = false;
+      subscriptionRef.current?.unsubscribe();
+      subscriptionRef.current = null;
+    };
 
     // Anonymous visitors have no session to restore, so keep the Supabase
     // client out of their initial request path. signIn/signUp load it on demand.
-    if (!hasStoredSupabaseSession()) {
-      return () => {
-        active = false;
-      };
-    }
+    if (!hasStoredSupabaseSession()) return cleanup;
 
     void getSupabaseClient()
       .then((supabase) => {
@@ -64,11 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (active) console.error('[auth] Supabase initialization failed', error);
       });
 
-    return () => {
-      active = false;
-      subscriptionRef.current?.unsubscribe();
-      subscriptionRef.current = null;
-    };
+    return cleanup;
   }, [attachAuthListener]);
 
   const signIn = async (email: string, password: string): Promise<string | null> => {
