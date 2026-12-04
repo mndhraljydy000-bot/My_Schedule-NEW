@@ -79,22 +79,16 @@ export default function QiyasSection() {
           </div>
         )}
 
-        <section aria-labelledby="qiyas-guide-title" className="mx-auto mt-14 max-w-3xl border-t border-ink-700/70 pt-8 text-right">
-          <h2 id="qiyas-guide-title" className="font-display text-xl font-bold text-white sm:text-2xl">طريقة إعداد جدول مذاكرة القدرات</h2>
-          <p className="mt-3 text-sm leading-8 text-ink-300">
-            تساعدك منظومة المذاكرة على إعداد جدول شخصي للاستعداد لاختبار القدرات العامة، وفق المصادر التي تدرس منها والمدة المتاحة لك قبل الاختبار. بدل استخدام جدول موحد، تختار المحتوى الذي تريد إدراجه في خطتك.
-          </p>
-
-          <h3 className="mt-6 font-display text-base font-bold text-white">اختيار مصادر التأسيس والتدريب</h3>
-          <p className="mt-2 text-sm leading-8 text-ink-300">
-            اختر مصدرًا واحدًا من كل قسم: التأسيس، والتدريب الكمي، والتدريب اللفظي. اختر المصادر التي ستعتمد عليها فعلًا حتى تعكس بيانات الجدول طريقة مذاكرتك.
-          </p>
-
-          <h3 className="mt-6 font-display text-base font-bold text-white">تحويل اختياراتك إلى خطة على التقويم</h3>
-          <p className="mt-2 text-sm leading-8 text-ink-300">
-            بعد اختيار المصادر، أدخل عدد فيديوهات الشرح والاختبارات لكل مصدر، وحدد تاريخ البداية والنهاية وأيام الإجازة. ويمكنك ضبط إعدادات المراجعة أيضًا. بعدها تُوزّع مهام المذاكرة على أيام الخطة، وتتابع إنجازها من صفحة جدولك.
-          </p>
-        </section>
+        {!showInputs && (
+          <details className="mx-auto mt-8 max-w-5xl border-t border-ink-700/50 pt-4 text-right">
+            <summary className="cursor-pointer text-sm font-semibold text-ink-300 transition-colors hover:text-white">
+              طريقة استخدام جدول القدرات
+            </summary>
+            <p className="mt-3 max-w-3xl text-xs leading-7 text-ink-400 sm:text-sm">
+              اختر مصدرًا للتأسيس ومصدرًا للتدريب الكمي وآخر للتدريب اللفظي. بعد ذلك أدخل عدد فيديوهات الشرح والاختبارات، وحدد فترة المذاكرة وأيام الإجازة والمراجعة؛ لتوزيع المهام على تقويمك.
+            </p>
+          </details>
+        )}
       </div>
     </div>
   );
