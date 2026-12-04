@@ -47,7 +47,7 @@ export default defineConfig({
         globIgnores: ['**/supabase-*.js'],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => /^\\/assets\\/supabase-[^/]+\\.js$/.test(url.pathname),
+            urlPattern: ({ url }) => /^\/assets\/supabase-[^/]+\.js$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'supabase-runtime-chunks',
