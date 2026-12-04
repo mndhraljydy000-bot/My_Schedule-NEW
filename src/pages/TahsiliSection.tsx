@@ -62,7 +62,7 @@ export default function TahsiliSection() {
                   event.preventDefault();
                   setShowSources((open) => !open);
                 }}
-                className="group mx-auto flex w-full max-w-md list-none cursor-pointer items-center justify-between rounded-2xl border border-gold-400/40 bg-gold-400/5 p-6 transition-all hover:border-gold-400/60 hover:bg-gold-400/10 [&::-webkit-details-marker]:hidden"
+                className={`group mx-auto flex w-full max-w-md list-none cursor-pointer items-center justify-between rounded-2xl border border-gold-400/40 bg-gold-400/5 p-6 transition-all hover:border-gold-400/60 hover:bg-gold-400/10 [&::-webkit-details-marker]:hidden ${showSources ? "hidden" : ""}`}
               >
                 <div className="flex items-center gap-3">
                   <div className="grid h-12 w-12 place-items-center rounded-xl border border-gold-400/30 bg-gradient-to-br from-gold-300/10 to-gold-500/5">
