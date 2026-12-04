@@ -116,6 +116,18 @@ try {
     await waitForRoute(page, '/qiyas');
     await page.getByRole('heading', { name: 'جدول مذاكرة القدرات' }).waitFor();
 
+    const prerenderedQiyas = await page.request.get(`${baseUrl}/qiyas.html`);
+    assert.equal(prerenderedQiyas.status(), 200, 'Qiyas prerendered HTML should be served.');
+    const qiyasHtml = await prerenderedQiyas.text();
+    for (const term of ['التأسيس', 'تدريب كمي', 'تدريب لفظي', 'المعاصر', 'إينشتاين', 'المنصف', 'محمد المرشد', 'المفكر', 'دورة إيهاب عبد العظيم']) {
+      assert.ok(qiyasHtml.includes(term), `Qiyas prerendered HTML should contain ${term} without user interaction.`);
+    }
+
+    const quantDisclosure = page.locator('details').filter({ has: page.locator('summary', { hasText: 'تدريب كمي' }) });
+    await quantDisclosure.locator('summary').click();
+    await page.getByRole('heading', { name: 'المفكر', exact: true }).waitFor({ state: 'visible' });
+    await quantDisclosure.locator('summary').click();
+
     await page.locator('button').filter({ hasText: 'المعاصر' }).first().click();
     await page.getByRole('button', { name: /التالي: إدخال البيانات والتواريخ/ }).click();
     // Keep the first study day actionable when the default weekly rest day is Friday.
