@@ -46,7 +46,7 @@ export default function TahsiliSection() {
   return (
     <div className="animate-fade-in px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-5xl">
-        <div className="mb-8 text-center"><h1 className="section-title text-3xl text-white sm:text-4xl">قسم التحصيلي</h1><p className="mt-2 text-sm text-ink-300">اختر مصدراً واحداً، ثم حدد المواد التي تريد مذاكرتها منه</p></div>
+        <div className="mb-8 text-center"><h1 className="section-title text-3xl text-white sm:text-4xl">جدول مذاكرة التحصيلي</h1><p className="mt-2 text-sm text-ink-300">اختر مصدراً واحداً، ثم حدد المواد التي تريد مذاكرتها منه</p></div>
         {testTypeSources.length > 0 && (
           <div className="mb-6 animate-pop"><div className="card p-4">
             <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><Layers className="h-4 w-4 text-gold-300" /><span className="text-sm font-bold text-white">المواد المحددة ({testTypeSources.length})</span></div>
@@ -55,31 +55,94 @@ export default function TahsiliSection() {
           </div></div>
         )}
         {!showInputs ? (
-          !showSources ? (
-            <div className="text-center"><button onClick={() => setShowSources(true)} className="group flex w-full max-w-md mx-auto items-center justify-between rounded-2xl border border-gold-400/40 bg-gold-400/5 p-6 transition-all hover:border-gold-400/60 hover:bg-gold-400/10"><div className="flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-gold-300/10 to-gold-500/5 border border-gold-400/30"><BookMarked className="h-6 w-6 text-gold-300" /></div><div className="text-right"><div className="font-display text-lg font-bold text-white">المصادر</div><div className="text-xs text-ink-300">ناصر عبدالكريم، يلو، غشام، إينشتاين</div></div></div><Plus className="h-6 w-6 text-gold-300 transition-transform group-hover:scale-110" /></button></div>
-          ) : (
-            <>
-              <div className="space-y-4">
-                {TAHSILI_SOURCES.map((source, i) => { const isExpanded = expandedSource === source.id; const isActive = activeSource === source.id; const selectedCount = isActive ? countSubjectsForSource(source.id) : 0; return (
-                  <div key={source.id} className={`rounded-2xl border overflow-hidden transition-all animate-fade-up ${isActive ? 'border-gold-400/40 bg-ink-850/60' : 'border-ink-700 bg-ink-850/60'}`} style={{ animationDelay: `${i * 60}ms` }}>
-                    <button onClick={() => handleSourceClick(source.id)} className="flex w-full items-center justify-between p-5 transition-colors hover:bg-ink-800/40">
-                      <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-gold-300/10 to-gold-500/5 border border-ink-600/50"><BookMarked className="h-5 w-5 text-gold-300" /></div><div className="text-right"><div className="font-display text-lg font-bold text-white">{source.name}</div><div className="text-xs text-ink-300">{isActive ? `${selectedCount} مواد محددة` : 'اضغط لاختيار المواد'}</div></div></div>
-                      <ChevronDown className={`h-5 w-5 text-ink-300 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-                    </button>
-                    {isExpanded && (<div className="grid gap-3 p-5 pt-0 sm:grid-cols-2 lg:grid-cols-4">
-                      {source.subjects.map((subject) => { const selected = isSubjectSelected(source.id, subject); const Icon = SUBJECT_ICONS[subject]; return (
-                        <button key={subject} onClick={() => toggleSubject(source.id, source.name, subject)} className={`group relative overflow-hidden rounded-xl border p-4 text-center transition-all ${selected ? 'border-gold-400/60 bg-gradient-to-br from-gold-400/10 to-transparent shadow-glow-gold' : 'border-ink-700 bg-ink-850/70 hover:border-ink-500 hover:bg-ink-800/70'}`}>
-                          {selected && <div className="absolute left-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-gold-400 text-ink-950"><Check className="h-3 w-3" strokeWidth={3} /></div>}
-                          <div className={`mx-auto mb-2 grid h-10 w-10 place-items-center rounded-lg bg-gradient-to-br ${SUBJECT_BG[subject]} border border-ink-600/50`}><Icon className={`h-5 w-5 ${SUBJECT_COLORS[subject]}`} /></div>
-                          <div className="font-display text-sm font-bold text-white">{TAHSILI_SUBJECTS[subject]}</div>
-                          <div className="mt-1 text-[11px] font-bold">{selected ? <span className="text-gold-300">محدد</span> : <span className="flex items-center justify-center gap-1 text-ink-300 group-hover:text-gold-300"><Plus className="h-3 w-3" />إضافة</span>}</div>
-                        </button>);})}
-                    </div>)}
-                  </div>);})}
+          <>
+            <details open={showSources} className="text-center">
+              <summary
+                onClick={(event) => {
+                  event.preventDefault();
+                  setShowSources((open) => !open);
+                }}
+                className="group mx-auto flex w-full max-w-md list-none cursor-pointer items-center justify-between rounded-2xl border border-gold-400/40 bg-gold-400/5 p-6 transition-all hover:border-gold-400/60 hover:bg-gold-400/10 [&::-webkit-details-marker]:hidden"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="grid h-12 w-12 place-items-center rounded-xl border border-gold-400/30 bg-gradient-to-br from-gold-300/10 to-gold-500/5">
+                    <BookMarked className="h-6 w-6 text-gold-300" />
+                  </div>
+                  <div className="text-right">
+                    <div className="font-display text-lg font-bold text-white">المصادر</div>
+                    <div className="text-xs text-ink-300">ناصر عبدالكريم، يلو، غشام، إينشتاين</div>
+                  </div>
+                </div>
+                <Plus className={`h-6 w-6 text-gold-300 transition-transform group-hover:scale-110 ${showSources ? 'rotate-45' : ''}`} />
+              </summary>
+
+              <div className="mt-4 space-y-4 text-right">
+                {TAHSILI_SOURCES.map((source, i) => {
+                  const isExpanded = expandedSource === source.id;
+                  const isActive = activeSource === source.id;
+                  const selectedCount = isActive ? countSubjectsForSource(source.id) : 0;
+                  return (
+                    <details
+                      key={source.id}
+                      open={isExpanded}
+                      className={`overflow-hidden rounded-2xl border transition-all animate-fade-up ${isActive ? 'border-gold-400/40 bg-ink-850/60' : 'border-ink-700 bg-ink-850/60'}`}
+                      style={{ animationDelay: `${i * 60}ms` }}
+                    >
+                      <summary
+                        onClick={(event) => {
+                          event.preventDefault();
+                          handleSourceClick(source.id);
+                        }}
+                        className="flex w-full list-none cursor-pointer items-center justify-between p-5 transition-colors hover:bg-ink-800/40 [&::-webkit-details-marker]:hidden"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="grid h-11 w-11 place-items-center rounded-xl border border-ink-600/50 bg-gradient-to-br from-gold-300/10 to-gold-500/5">
+                            <BookMarked className="h-5 w-5 text-gold-300" />
+                          </div>
+                          <div className="text-right">
+                            <div className="font-display text-lg font-bold text-white">{source.name}</div>
+                            <div className="text-xs text-ink-300">{isActive ? `${selectedCount} مواد محددة` : 'اضغط لاختيار المواد'}</div>
+                          </div>
+                        </div>
+                        <ChevronDown className={`h-5 w-5 text-ink-300 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                      </summary>
+
+                      <div className="grid gap-3 p-5 pt-0 sm:grid-cols-2 lg:grid-cols-4">
+                        {source.subjects.map((subject) => {
+                          const selected = isSubjectSelected(source.id, subject);
+                          const Icon = SUBJECT_ICONS[subject];
+                          return (
+                            <button
+                              key={subject}
+                              onClick={() => toggleSubject(source.id, source.name, subject)}
+                              className={`group relative overflow-hidden rounded-xl border p-4 text-center transition-all ${selected ? 'border-gold-400/60 bg-gradient-to-br from-gold-400/10 to-transparent shadow-glow-gold' : 'border-ink-700 bg-ink-850/70 hover:border-ink-500 hover:bg-ink-800/70'}`}
+                            >
+                              {selected && <div className="absolute left-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-gold-400 text-ink-950"><Check className="h-3 w-3" strokeWidth={3} /></div>}
+                              <div className={`mx-auto mb-2 grid h-10 w-10 place-items-center rounded-lg border border-ink-600/50 bg-gradient-to-br ${SUBJECT_BG[subject]}`}>
+                                <Icon className={`h-5 w-5 ${SUBJECT_COLORS[subject]}`} />
+                              </div>
+                              <div className="font-display text-sm font-bold text-white">{TAHSILI_SUBJECTS[subject]}</div>
+                              <div className="mt-1 text-[11px] font-bold">
+                                {selected ? <span className="text-gold-300">محدد</span> : <span className="flex items-center justify-center gap-1 text-ink-300 group-hover:text-gold-300"><Plus className="h-3 w-3" />إضافة</span>}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </details>
+                  );
+                })}
               </div>
-              {testTypeSources.length > 0 && (<div className="mt-8 text-center animate-pop"><button onClick={() => setShowInputs(true)} className="btn-gold"><ArrowLeft className="h-5 w-5" />التالي: إدخال البيانات والتواريخ</button></div>)}
-            </>
-          )
+            </details>
+
+            {showSources && testTypeSources.length > 0 && (
+              <div className="mt-8 text-center animate-pop">
+                <button onClick={() => setShowInputs(true)} className="btn-gold">
+                  <ArrowLeft className="h-5 w-5" />التالي: إدخال البيانات والتواريخ
+                </button>
+              </div>
+            )}
+          </>
         ) : (
           <div className="animate-fade-in space-y-4">
             <div className="flex items-center justify-between"><button onClick={() => setShowInputs(false)} className="btn-ghost"><ChevronLeft className="h-4 w-4" />رجوع للاختيار</button><h2 className="font-display text-xl font-bold text-white">أدخل بياناتك</h2></div>
