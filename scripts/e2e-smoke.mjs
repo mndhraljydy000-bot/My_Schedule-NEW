@@ -26,7 +26,7 @@ async function waitForServer() {
   throw new Error('Vite preview server did not become ready within 15 seconds.');
 }
 
-async function installApiMocks(page) {
+async function installApiMocks(page, { scheduleData = null } = {}) {
   await page.route(`${supabaseHost}/**`, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -40,6 +40,13 @@ async function installApiMocks(page) {
     }
 
     if (url.pathname.includes('/rest/v1/user_schedules')) {
+      if (request.method() === 'GET' && scheduleData) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify([scheduleData]),
+        });
+      }
       return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     }
 
@@ -76,6 +83,26 @@ async function createTestPage(viewport = { width: 1280, height: 900 }) {
   return { context, page };
 }
 
+function getAdenToday() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Aden',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const dateParts = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  const date = new Date(Date.UTC(
+    Number(dateParts.year),
+    Number(dateParts.month) - 1,
+    Number(dateParts.day),
+  ));
+
+  return {
+    isoDate: date.toISOString().slice(0, 10),
+    weekday: date.getUTCDay(),
+  };
+}
+
 async function waitForRoute(page, route) {
   await page.waitForURL((url) => url.pathname === route, { timeout: 8000 });
 }
@@ -89,15 +116,33 @@ try {
   {
     const { context, page } = await createTestPage();
     const pageErrors = [];
+    const supabaseChunkRequests = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith('/assets/supabase-')) supabaseChunkRequests.push(url.pathname);
+    });
 
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: 'القدرات', exact: true }).click();
     await waitForRoute(page, '/qiyas');
     await page.getByRole('heading', { name: 'قسم القدرات' }).waitFor();
+    await page.waitForTimeout(500);
+    assert.deepEqual(
+      supabaseChunkRequests,
+      [],
+      'Anonymous visitors must not download Supabase chunks before choosing an auth action.',
+    );
 
     await page.locator('button').filter({ hasText: 'المعاصر' }).first().click();
     await page.getByRole('button', { name: /التالي: إدخال البيانات والتواريخ/ }).click();
+    // Keep the first selected day as today so tasks are actionable in the test.
+    // If today is Friday, remove the default Friday rest-day selection in this test context.
+    const adenToday = getAdenToday();
+    if (adenToday.weekday === 5) {
+      await page.getByRole('button', { name: 'الجمعة', exact: true }).click();
+    }
+    await page.locator('input[type="date"]').nth(0).fill(adenToday.isoDate);
     const qiyasNumbers = page.locator('input[type="number"]');
     await qiyasNumbers.nth(0).fill('3');
     await qiyasNumbers.nth(1).fill('2');
@@ -194,6 +239,121 @@ try {
     await page.getByRole('heading', { name: 'قسم القدرات' }).waitFor();
     await context.close();
     console.log('[e2e] mobile: menu and route navigation passed');
+  }
+
+  // A failed dynamic import must not leave authentication or its submit button
+  // stuck in a loading state. This simulates a transient Supabase chunk failure.
+  {
+    const { context, page } = await createTestPage();
+    const pageErrors = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    await page.route(/\/assets\/supabase-[^/]+\.js(?:\?.*)?$/, (route) => route.abort());
+
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
+    await waitForRoute(page, '/login');
+    await page.locator('input[type="email"]').fill('student@example.com');
+    await page.locator('input[type="password"]').fill('test-password');
+    const submit = page.getByRole('button', { name: 'دخول', exact: true });
+    await submit.click();
+    await page.getByText('حدث خطأ، حاول مجدداً').waitFor();
+    assert.equal(await submit.isDisabled(), false, 'Authentication should recover from a failed Supabase chunk load.');
+    assert.deepEqual(pageErrors, [], 'A failed Supabase chunk should not become an uncaught browser error.');
+
+    await context.close();
+    console.log('[e2e] Supabase chunk failure: auth error mapping and loading recovery passed');
+  }
+
+  // A previously signed-in user must restore their session and cloud data.
+  {
+    const userId = 'e2e-restored-user';
+    const email = 'restored@example.com';
+    const savedNote = 'ملاحظة سحابية محفوظة للحساب — اختبار استعادة الجلسة';
+    const expiresAt = Math.floor(Date.now() / 1000) + 60 * 60;
+    const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const accessToken = [
+      encode({ alg: 'HS256', typ: 'JWT' }),
+      encode({
+        aud: 'authenticated',
+        sub: userId,
+        email,
+        role: 'authenticated',
+        exp: expiresAt,
+        iat: expiresAt - 60,
+        iss: `${supabaseHost}/auth/v1`,
+      }),
+      'e2e-signature',
+    ].join('.');
+    const session = {
+      access_token: accessToken,
+      refresh_token: 'e2e-refresh-token',
+      token_type: 'bearer',
+      expires_in: 3600,
+      expires_at: expiresAt,
+      user: {
+        id: userId,
+        aud: 'authenticated',
+        role: 'authenticated',
+        email,
+        app_metadata: { provider: 'email', providers: ['email'] },
+        user_metadata: {},
+        created_at: new Date().toISOString(),
+      },
+    };
+    const scheduleData = {
+      user_id: userId,
+      schedule_data: { notes: savedNote },
+      updated_at: new Date().toISOString(),
+    };
+
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      timezoneId: 'Asia/Aden',
+      serviceWorkers: 'block',
+    });
+    await context.addInitScript(
+      `(() => {
+        localStorage.clear();
+        localStorage.setItem('tg_verified', 'true');
+        localStorage.setItem(
+          ${JSON.stringify('sb-dfxjrhsfkiphofotlkti-auth-token')},
+          ${JSON.stringify(JSON.stringify(session))},
+        );
+      })()`,
+    );
+    const page = await context.newPage();
+    await installApiMocks(page, { scheduleData });
+
+    const cloudReads = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.includes('/rest/v1/user_schedules') && request.method() === 'GET') {
+        cloudReads.push(request.headers().authorization ?? '');
+      }
+    });
+
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await page.locator(`header span[title="${email}"]`).waitFor({ timeout: 8000 });
+    await page.getByRole('link', { name: 'المذكرة', exact: true }).click();
+    await waitForRoute(page, '/notes');
+    const textarea = page.locator('textarea');
+    await textarea.waitFor({ state: 'visible' });
+    await page.waitForFunction(
+      (expected) => document.querySelector('textarea')?.value === expected,
+      savedNote,
+      { timeout: 8000 },
+    );
+
+    assert.ok(cloudReads.length >= 1, 'A restored session should load the signed-in user cloud state.');
+    assert.equal(
+      cloudReads[0],
+      `Bearer ${accessToken}`,
+      'The cloud restore query should carry the restored session access token.',
+    );
+    assert.equal(await textarea.inputValue(), savedNote, 'Cloud notes should be restored before the user edits them.');
+
+    await context.close();
+    console.log('[e2e] persisted session: user auth, cloud read authorization, and saved notes restoration passed');
   }
 
   console.log('[e2e] all browser smoke tests passed');

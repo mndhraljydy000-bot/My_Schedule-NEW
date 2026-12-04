@@ -4,7 +4,7 @@ import type {
   Page, TestType, Source, SourceInput, Schedule, ScheduleDay, ScheduleTask, ReviewMode,
 } from '../data/sources';
 import { todayISO, addDaysISO, getDayOfWeek, daysBetween } from '../utils/scheduler';
-import { supabase } from '../lib/supabase';
+import { getSupabaseClient } from '../lib/supabase-loader';
 import { useAuth } from './AuthContext';
 import { PAGE_PATHS, pathToPage } from '../utils/routes';
 import { trackEvent } from '../utils/analytics';
@@ -188,26 +188,46 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // On login: load cloud state and replace local
   useEffect(() => {
-    if (!user) return;
-    (async () => {
-      setCloudSyncing(true);
-      const { data, error } = await supabase
-        .from('user_schedules')
-        .select('schedule_data')
-        .maybeSingle();
+    if (!user) {
       setCloudSyncing(false);
-      if (error || !data) return;
-      const s = data.schedule_data as PersistedState;
-      if (s.selectedSources !== undefined) setSelectedSources(s.selectedSources);
-      if (s.inputs !== undefined) setInputs(s.inputs);
-      if (s.schedule !== undefined) setSchedule(s.schedule);
-      if (s.scheduleConfirmed !== undefined) setScheduleConfirmed(s.scheduleConfirmed);
-      if (s.streak !== undefined) setStreak(s.streak);
-      if (s.scheduleConfig !== undefined) setScheduleConfigState(s.scheduleConfig);
-      if (s.reviewConfig !== undefined) setReviewConfigState(s.reviewConfig);
-      if (s.tahsiliSubjectOrder !== undefined) setTahsiliSubjectOrderState(s.tahsiliSubjectOrder);
-      if (s.notes !== undefined) setNotes(s.notes);
-    })();
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadCloudState = async () => {
+      setCloudSyncing(true);
+      try {
+        const supabase = await getSupabaseClient();
+        const { data, error } = await supabase
+          .from('user_schedules')
+          .select('schedule_data')
+          .maybeSingle();
+
+        if (cancelled || error || !data) return;
+
+        const s = data.schedule_data as PersistedState;
+        if (s.selectedSources !== undefined) setSelectedSources(s.selectedSources);
+        if (s.inputs !== undefined) setInputs(s.inputs);
+        if (s.schedule !== undefined) setSchedule(s.schedule);
+        if (s.scheduleConfirmed !== undefined) setScheduleConfirmed(s.scheduleConfirmed);
+        if (s.streak !== undefined) setStreak(s.streak);
+        if (s.scheduleConfig !== undefined) setScheduleConfigState(s.scheduleConfig);
+        if (s.reviewConfig !== undefined) setReviewConfigState(s.reviewConfig);
+        if (s.tahsiliSubjectOrder !== undefined) setTahsiliSubjectOrderState(s.tahsiliSubjectOrder);
+        if (s.notes !== undefined) setNotes(s.notes);
+      } catch (error) {
+        if (!cancelled) console.error('[cloud-sync] Failed to restore schedule', error);
+      } finally {
+        // Never leave the sync gate stuck when the chunk or request fails.
+        if (!cancelled) setCloudSyncing(false);
+      }
+    };
+
+    void loadCloudState();
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   const getStateSnapshot = useCallback((): PersistedState => ({
@@ -226,14 +246,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // restore and any cloud load so defaults are never uploaded over real data
   useEffect(() => {
     if (!user || !isRestored || cloudSyncing) return;
-    const timer = setTimeout(async () => {
-      const data = getStateSnapshot();
-      await supabase.from('user_schedules').upsert(
-        { user_id: user.id, schedule_data: data, updated_at: new Date().toISOString() },
-        { onConflict: 'user_id' }
-      );
+
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const supabase = await getSupabaseClient();
+          if (cancelled) return;
+
+          const data = getStateSnapshot();
+          const { error } = await supabase.from('user_schedules').upsert(
+            { user_id: user.id, schedule_data: data, updated_at: new Date().toISOString() },
+            { onConflict: 'user_id' }
+          );
+
+          if (error && !cancelled) console.error('[cloud-sync] Failed to save schedule', error);
+        } catch (error) {
+          if (!cancelled) console.error('[cloud-sync] Supabase is unavailable for schedule save', error);
+        }
+      })();
     }, 1500);
-    return () => clearTimeout(timer);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [user, getStateSnapshot, isRestored, cloudSyncing]);
 
   useEffect(() => {

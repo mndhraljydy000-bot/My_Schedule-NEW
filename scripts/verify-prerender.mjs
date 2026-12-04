@@ -111,6 +111,17 @@ assert.ok(
   'Supabase API responses must not be cached by the Workbox runtime configuration',
 );
 
+assert.ok(
+  viteConfig.includes("globIgnores: ['**/supabase-*.js']") &&
+  viteConfig.includes("cacheName: 'supabase-runtime-chunks'"),
+  'Supabase code chunks must be excluded from precache and cached only after runtime use',
+);
+const serviceWorker = readFileSync(join(dist, 'sw.js'), 'utf8');
+assert.ok(
+  !/url\s*:\s*['"]assets\/supabase-[^'"]+\.js['"]/.test(serviceWorker),
+  'Supabase code chunks must not appear in the generated service-worker precache manifest',
+);
+
 const assetsDir = join(dist, 'assets');
 assert.ok(existsSync(assetsDir), 'Missing Vite assets directory');
 const jsFiles = readdirSync(assetsDir).filter((file) => file.endsWith('.js'));
