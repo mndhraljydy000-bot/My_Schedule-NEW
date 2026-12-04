@@ -115,9 +115,12 @@ try {
     await page.getByRole('link', { name: 'القدرات', exact: true }).click();
     await waitForRoute(page, '/qiyas');
     await page.getByRole('heading', { name: 'قسم القدرات' }).waitFor();
+    const qiyasGuide = page.locator('details').filter({ hasText: 'طريقة استخدام جدول القدرات' });
+    assert.equal(await qiyasGuide.count(), 1, 'Qiyas guide should appear on the source-selection screen.');
 
     await page.locator('button').filter({ hasText: 'المعاصر' }).first().click();
     await page.getByRole('button', { name: /التالي: إدخال البيانات والتواريخ/ }).click();
+    assert.equal(await qiyasGuide.count(), 0, 'Qiyas guide should disappear while entering schedule settings.');
     // Keep the first study day actionable when the default weekly rest day is Friday.
     const adenToday = getAdenToday();
     if (adenToday.weekday === 5) {
@@ -186,11 +189,14 @@ try {
     await page.getByRole('link', { name: 'التحصيلي', exact: true }).click();
     await waitForRoute(page, '/tahsili');
     await page.getByRole('heading', { name: 'قسم التحصيلي' }).waitFor();
+    const tahsiliGuide = page.locator('details').filter({ hasText: 'طريقة استخدام جدول التحصيلي' });
+    assert.equal(await tahsiliGuide.count(), 1, 'Tahsili guide should appear on the source-selection screen.');
 
     await page.getByRole('button', { name: /المصادر/ }).click();
     await page.locator('button').filter({ hasText: 'ناصر عبدالكريم' }).first().click();
     await page.locator('button').filter({ hasText: 'الرياضيات' }).first().click();
     await page.getByRole('button', { name: /التالي: إدخال البيانات والتواريخ/ }).click();
+    assert.equal(await tahsiliGuide.count(), 0, 'Tahsili guide should disappear while entering schedule settings.');
 
     const tahsiliNumbers = page.locator('input[type="number"]');
     await tahsiliNumbers.nth(0).fill('2');
