@@ -311,12 +311,15 @@ try {
       timezoneId: 'Asia/Aden',
       serviceWorkers: 'block',
     });
-    await context.addInitScript(() => {
-      localStorage.clear();
-      localStorage.setItem('tg_verified', 'true');
-    });
     await context.addInitScript(
-      `() => localStorage.setItem(${JSON.stringify('sb-dfxjrhsfkiphofotlkti-auth-token')}, ${JSON.stringify(JSON.stringify(session))})`,
+      `() => {
+        localStorage.clear();
+        localStorage.setItem('tg_verified', 'true');
+        localStorage.setItem(
+          ${JSON.stringify('sb-dfxjrhsfkiphofotlkti-auth-token')},
+          ${JSON.stringify(JSON.stringify(session))},
+        );
+      }`,
     );
     const page = await context.newPage();
     await installApiMocks(page, { scheduleData });
