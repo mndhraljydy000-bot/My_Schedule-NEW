@@ -76,6 +76,28 @@ async function createTestPage(viewport = { width: 1280, height: 900 }) {
   return { context, page };
 }
 
+function getNextStudyStartDate() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Aden',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const dateParts = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  const date = new Date(Date.UTC(
+    Number(dateParts.year),
+    Number(dateParts.month) - 1,
+    Number(dateParts.day),
+  ));
+
+  // Friday (5) is the app's default weekly rest day in this test fixture.
+  do {
+    date.setUTCDate(date.getUTCDate() + 1);
+  } while (date.getUTCDay() === 5);
+
+  return date.toISOString().slice(0, 10);
+}
+
 async function waitForRoute(page, route) {
   await page.waitForURL((url) => url.pathname === route, { timeout: 8000 });
 }
@@ -98,6 +120,8 @@ try {
 
     await page.locator('button').filter({ hasText: 'المعاصر' }).first().click();
     await page.getByRole('button', { name: /التالي: إدخال البيانات والتواريخ/ }).click();
+    // Start on a study day so this test does not assume tasks exist on the weekly rest day.
+    await page.locator('input[type="date"]').nth(0).fill(getNextStudyStartDate());
     const qiyasNumbers = page.locator('input[type="number"]');
     await qiyasNumbers.nth(0).fill('3');
     await qiyasNumbers.nth(1).fill('2');
