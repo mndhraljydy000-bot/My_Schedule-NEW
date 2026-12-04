@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useRef, useCallback, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
-import { getSupabaseClient } from '../lib/supabase-loader';
+import { getSupabaseClient, hasStoredSupabaseSession } from '../lib/supabase-loader';
 
 interface AuthContextValue {
   user: User | null;
@@ -31,6 +31,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
+
+    // Anonymous visitors have no session to restore, so keep the Supabase
+    // client out of their initial request path. signIn/signUp load it on demand.
+    if (!hasStoredSupabaseSession()) {
+      return () => {
+        active = false;
+      };
+    }
 
     void getSupabaseClient()
       .then((supabase) => {
