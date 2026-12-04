@@ -76,7 +76,7 @@ async function createTestPage(viewport = { width: 1280, height: 900 }) {
   return { context, page };
 }
 
-function getNextStudyStartDate() {
+function getAdenToday() {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Aden',
     year: 'numeric',
@@ -90,12 +90,10 @@ function getNextStudyStartDate() {
     Number(dateParts.day),
   ));
 
-  // Friday (5) is the app's default weekly rest day in this test fixture.
-  do {
-    date.setUTCDate(date.getUTCDate() + 1);
-  } while (date.getUTCDay() === 5);
-
-  return date.toISOString().slice(0, 10);
+  return {
+    isoDate: date.toISOString().slice(0, 10),
+    weekday: date.getUTCDay(),
+  };
 }
 
 async function waitForRoute(page, route) {
@@ -131,8 +129,13 @@ try {
 
     await page.locator('button').filter({ hasText: 'المعاصر' }).first().click();
     await page.getByRole('button', { name: /التالي: إدخال البيانات والتواريخ/ }).click();
-    // Start on a study day so this test does not assume tasks exist on the weekly rest day.
-    await page.locator('input[type="date"]').nth(0).fill(getNextStudyStartDate());
+    // Keep the first selected day as today so tasks are actionable in the test.
+    // If today is Friday, remove the default Friday rest-day selection in this test context.
+    const adenToday = getAdenToday();
+    if (adenToday.weekday === 5) {
+      await page.getByRole('button', { name: 'الجمعة', exact: true }).click();
+    }
+    await page.locator('input[type="date"]').nth(0).fill(adenToday.isoDate);
     const qiyasNumbers = page.locator('input[type="number"]');
     await qiyasNumbers.nth(0).fill('3');
     await qiyasNumbers.nth(1).fill('2');
