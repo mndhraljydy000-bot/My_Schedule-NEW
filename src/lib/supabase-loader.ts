@@ -1,8 +1,6 @@
-let supabaseClientPromise: Promise<typeof import('./supabase').supabase> | null = null;
+import { SUPABASE_AUTH_STORAGE_KEY } from './supabase-config';
 
-// Keep this key aligned with the Supabase project URL in supabase.ts.
-// Supabase JS uses this default key for its persisted browser session.
-const SUPABASE_AUTH_STORAGE_KEY = 'sb-dfxjrhsfkiphofotlkti-auth-token';
+let supabaseClientPromise: Promise<typeof import('./supabase').supabase> | null = null;
 
 /**
  * Return true only when this browser has a persisted Supabase session.
