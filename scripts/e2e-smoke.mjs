@@ -26,7 +26,7 @@ async function waitForServer() {
   throw new Error('Vite preview server did not become ready within 15 seconds.');
 }
 
-async function installApiMocks(page) {
+async function installApiMocks(page, { scheduleData = null } = {}) {
   await page.route(`${supabaseHost}/**`, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -40,6 +40,13 @@ async function installApiMocks(page) {
     }
 
     if (url.pathname.includes('/rest/v1/user_schedules')) {
+      if (request.method() === 'GET' && scheduleData) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify([scheduleData]),
+        });
+      }
       return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     }
 
@@ -255,6 +262,95 @@ try {
 
     await context.close();
     console.log('[e2e] Supabase chunk failure: auth error mapping and loading recovery passed');
+  }
+
+  // A previously signed-in user must restore their session and cloud data.
+  {
+    const userId = 'e2e-restored-user';
+    const email = 'restored@example.com';
+    const savedNote = 'ملاحظة سحابية محفوظة للحساب — اختبار استعادة الجلسة';
+    const expiresAt = Math.floor(Date.now() / 1000) + 60 * 60;
+    const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const accessToken = [
+      encode({ alg: 'HS256', typ: 'JWT' }),
+      encode({
+        aud: 'authenticated',
+        sub: userId,
+        email,
+        role: 'authenticated',
+        exp: expiresAt,
+        iat: expiresAt - 60,
+        iss: `${supabaseHost}/auth/v1`,
+      }),
+      'e2e-signature',
+    ].join('.');
+    const session = {
+      access_token: accessToken,
+      refresh_token: 'e2e-refresh-token',
+      token_type: 'bearer',
+      expires_in: 3600,
+      expires_at: expiresAt,
+      user: {
+        id: userId,
+        aud: 'authenticated',
+        role: 'authenticated',
+        email,
+        app_metadata: { provider: 'email', providers: ['email'] },
+        user_metadata: {},
+        created_at: new Date().toISOString(),
+      },
+    };
+    const scheduleData = {
+      user_id: userId,
+      schedule_data: { notes: savedNote },
+      updated_at: new Date().toISOString(),
+    };
+
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      timezoneId: 'Asia/Aden',
+      serviceWorkers: 'block',
+    });
+    await context.addInitScript(() => {
+      localStorage.clear();
+      localStorage.setItem('tg_verified', 'true');
+    });
+    await context.addInitScript(
+      `() => localStorage.setItem(${JSON.stringify('sb-dfxjrhsfkiphofotlkti-auth-token')}, ${JSON.stringify(JSON.stringify(session))})`,
+    );
+    const page = await context.newPage();
+    await installApiMocks(page, { scheduleData });
+
+    const cloudReads = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.includes('/rest/v1/user_schedules') && request.method() === 'GET') {
+        cloudReads.push(request.headers().authorization ?? '');
+      }
+    });
+
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+    await page.locator(`header span[title="${email}"]`).waitFor({ timeout: 8000 });
+    await page.getByRole('link', { name: 'المذكرة', exact: true }).click();
+    await waitForRoute(page, '/notes');
+    const textarea = page.locator('textarea');
+    await textarea.waitFor({ state: 'visible' });
+    await page.waitForFunction(
+      (expected) => document.querySelector('textarea')?.value === expected,
+      savedNote,
+      { timeout: 8000 },
+    );
+
+    assert.ok(cloudReads.length >= 1, 'A restored session should load the signed-in user cloud state.');
+    assert.equal(
+      cloudReads[0],
+      `Bearer ${accessToken}`,
+      'The cloud restore query should carry the restored session access token.',
+    );
+    assert.equal(await textarea.inputValue(), savedNote, 'Cloud notes should be restored before the user edits them.');
+
+    await context.close();
+    console.log('[e2e] persisted session: user auth, cloud read authorization, and saved notes restoration passed');
   }
 
   console.log('[e2e] all browser smoke tests passed');
