@@ -94,7 +94,7 @@ try {
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: 'القدرات', exact: true }).click();
     await waitForRoute(page, '/qiyas');
-    await page.getByRole('heading', { name: 'قسم القدرات' }).waitFor();
+    await page.getByRole('heading', { name: 'جدول مذاكرة القدرات' }).waitFor();
 
     await page.locator('button').filter({ hasText: 'المعاصر' }).first().click();
     await page.getByRole('button', { name: /التالي: إدخال البيانات والتواريخ/ }).click();
@@ -159,10 +159,17 @@ try {
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: 'التحصيلي', exact: true }).click();
     await waitForRoute(page, '/tahsili');
-    await page.getByRole('heading', { name: 'قسم التحصيلي' }).waitFor();
+    await page.getByRole('heading', { name: 'جدول مذاكرة التحصيلي' }).waitFor();
 
-    await page.getByRole('button', { name: /المصادر/ }).click();
-    await page.locator('button').filter({ hasText: 'ناصر عبدالكريم' }).first().click();
+    const prerenderedTahsili = await page.request.get(`${baseUrl}/tahsili.html`);
+    assert.equal(prerenderedTahsili.status(), 200, 'Tahsili prerendered HTML should be served.');
+    const tahsiliHtml = await prerenderedTahsili.text();
+    for (const term of ['ناصر عبدالكريم', 'يلو', 'غشام', 'إينشتاين', 'الرياضيات', 'الفيزياء', 'الكيمياء', 'الأحياء']) {
+      assert.ok(tahsiliHtml.includes(term), `Tahsili prerendered HTML should contain ${term} without user interaction.`);
+    }
+
+    await page.locator('details > summary').first().click();
+    await page.locator('details details > summary').filter({ hasText: 'ناصر عبدالكريم' }).click();
     await page.locator('button').filter({ hasText: 'الرياضيات' }).first().click();
     await page.getByRole('button', { name: /التالي: إدخال البيانات والتواريخ/ }).click();
 
@@ -191,7 +198,7 @@ try {
     await page.getByRole('button', { name: 'القائمة' }).click();
     await page.getByRole('link', { name: 'القدرات', exact: true }).click();
     await waitForRoute(page, '/qiyas');
-    await page.getByRole('heading', { name: 'قسم القدرات' }).waitFor();
+    await page.getByRole('heading', { name: 'جدول مذاكرة القدرات' }).waitFor();
     await context.close();
     console.log('[e2e] mobile: menu and route navigation passed');
   }
