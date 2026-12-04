@@ -202,7 +202,7 @@ try {
     const { context, page } = await createTestPage();
     const pageErrors = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
-    await page.route(/\\/assets\\/supabase-[^/]+\\.js(?:\\?.*)?$/, (route) => route.abort());
+    await page.route(/\/assets\/supabase-[^/]+\.js(?:\?.*)?$/, (route) => route.abort());
 
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
