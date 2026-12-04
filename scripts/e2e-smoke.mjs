@@ -76,6 +76,26 @@ async function createTestPage(viewport = { width: 1280, height: 900 }) {
   return { context, page };
 }
 
+function getAdenToday() {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Aden',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const dateParts = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  const date = new Date(Date.UTC(
+    Number(dateParts.year),
+    Number(dateParts.month) - 1,
+    Number(dateParts.day),
+  ));
+
+  return {
+    isoDate: date.toISOString().slice(0, 10),
+    weekday: date.getUTCDay(),
+  };
+}
+
 async function waitForRoute(page, route) {
   await page.waitForURL((url) => url.pathname === route, { timeout: 8000 });
 }
@@ -98,6 +118,12 @@ try {
 
     await page.locator('button').filter({ hasText: 'المعاصر' }).first().click();
     await page.getByRole('button', { name: /التالي: إدخال البيانات والتواريخ/ }).click();
+    // Keep the first study day actionable when the default weekly rest day is Friday.
+    const adenToday = getAdenToday();
+    if (adenToday.weekday === 5) {
+      await page.getByRole('button', { name: 'الجمعة', exact: true }).click();
+    }
+    await page.locator('input[type="date"]').nth(0).fill(adenToday.isoDate);
     const qiyasNumbers = page.locator('input[type="number"]');
     await qiyasNumbers.nth(0).fill('3');
     await qiyasNumbers.nth(1).fill('2');
