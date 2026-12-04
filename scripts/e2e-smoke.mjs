@@ -123,7 +123,7 @@ try {
       assert.ok(qiyasHtml.includes(term), `Qiyas prerendered HTML should contain ${term} without user interaction.`);
     }
 
-    const quantDisclosure = page.locator('details').filter({ has: page.locator('summary', { hasText: 'تدريب كمي' }) });
+    const quantDisclosure = page.locator('details').filter({ hasText: 'تدريب كمي' });
     await quantDisclosure.locator('summary').click();
     await page.getByRole('heading', { name: 'المفكر', exact: true }).waitFor({ state: 'visible' });
     await quantDisclosure.locator('summary').click();
