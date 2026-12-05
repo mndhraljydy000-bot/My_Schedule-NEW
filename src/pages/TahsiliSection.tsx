@@ -46,7 +46,7 @@ export default function TahsiliSection() {
   return (
     <div className="animate-fade-in px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-5xl">
-        <div className="mb-8 text-center"><h1 className="section-title text-3xl text-white sm:text-4xl">جدول مذاكرة التحصيلي</h1><p className="mt-2 text-sm text-ink-300">اختر مصدراً واحداً، ثم حدد المواد التي تريد مذاكرتها منه</p></div>
+        <div className="mb-8 text-center"><h1 className="section-title text-3xl text-white sm:text-4xl">قسم التحصيلي</h1><p className="mt-2 text-sm text-ink-300">اختر مصدراً واحداً، ثم حدد المواد التي تريد مذاكرتها منه</p></div>
         {testTypeSources.length > 0 && (
           <div className="mb-6 animate-pop"><div className="card p-4">
             <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><Layers className="h-4 w-4 text-gold-300" /><span className="text-sm font-bold text-white">المواد المحددة ({testTypeSources.length})</span></div>
@@ -76,7 +76,7 @@ export default function TahsiliSection() {
                 <Plus className={`h-6 w-6 text-gold-300 transition-transform group-hover:scale-110 ${showSources ? 'rotate-45' : ''}`} />
               </summary>
 
-              <div className="mt-4 space-y-4 text-right">
+              <div className="space-y-4 text-right">
                 {TAHSILI_SOURCES.map((source, i) => {
                   const isExpanded = expandedSource === source.id;
                   const isActive = activeSource === source.id;
