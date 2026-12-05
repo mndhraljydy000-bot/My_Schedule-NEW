@@ -34,9 +34,9 @@ function readJsonLd(html, pagePath) {
 
 
 function findDetailsBySummary(html, summaryLabel) {
-  const detailsBlocks = [...html.matchAll(/<details\\b([^>]*)>([\\s\\S]*?)<\\/details>/gi)];
+  const detailsBlocks = [...html.matchAll(/<details\b([^>]*)>([\s\S]*?)<\/details>/gi)];
   for (const match of detailsBlocks) {
-    const summary = match[2].match(/<summary\\b[^>]*>([\\s\\S]*?)<\\/summary>/i)?.[1] ?? '';
+    const summary = match[2].match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1] ?? '';
     if (summary.includes(summaryLabel)) {
       return { attributes: match[1], content: match[2] };
     }
@@ -45,7 +45,7 @@ function findDetailsBySummary(html, summaryLabel) {
 }
 
 function headingTexts(html) {
-  return [...html.matchAll(/<h2\\b[^>]*>([\\s\\S]*?)<\\/h2>/gi)]
+  return [...html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)]
     .map((match) => match[1].replace(/<[^>]*>/g, '').trim());
 }
 
@@ -64,7 +64,7 @@ for (const page of pages) {
 
       const quantDisclosure = findDetailsBySummary(html, 'إضافة تدريب كمي');
       assert.ok(quantDisclosure, 'Qiyas initial HTML must contain the closed quantitative training disclosure.');
-      assert.doesNotMatch(quantDisclosure.attributes, /(?:^|\\s)open(?:\\s|=|$)/i, 'Quantitative training must remain collapsed initially.');
+      assert.doesNotMatch(quantDisclosure.attributes, /(?:^|\s)open(?:\s|=|$)/i, 'Quantitative training must remain collapsed initially.');
       assert.deepEqual(
         headingTexts(quantDisclosure.content).sort(),
         ['المنصف', 'المفكر'].sort(),
@@ -73,7 +73,7 @@ for (const page of pages) {
 
       const verbalDisclosure = findDetailsBySummary(html, 'إضافة تدريب لفظي');
       assert.ok(verbalDisclosure, 'Qiyas initial HTML must contain the closed verbal training disclosure.');
-      assert.doesNotMatch(verbalDisclosure.attributes, /(?:^|\\s)open(?:\\s|=|$)/i, 'Verbal training must remain collapsed initially.');
+      assert.doesNotMatch(verbalDisclosure.attributes, /(?:^|\s)open(?:\s|=|$)/i, 'Verbal training must remain collapsed initially.');
       assert.deepEqual(
         headingTexts(verbalDisclosure.content),
         ['دورة إيهاب عبد العظيم'],
