@@ -234,8 +234,13 @@ try {
   {
     const { context, page } = await createTestPage({ width: 390, height: 844 });
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'القائمة' }).click();
-    await page.getByRole('link', { name: 'القدرات', exact: true }).click();
+    const mobileMenu = page.locator('details:has(> summary[aria-label="القائمة"])');
+    assert.equal(await mobileMenu.count(), 1, 'Mobile navigation disclosure should exist.');
+    assert.equal(await mobileMenu.locator('a[href="/qiyas"]').count(), 1, 'Qiyas link should exist before the mobile menu is opened.');
+    assert.equal(await mobileMenu.locator('a[href="/tahsili"]').count(), 1, 'Tahsili link should exist before the mobile menu is opened.');
+    assert.equal(await mobileMenu.evaluate((element) => element.open), false, 'Mobile navigation should remain closed initially.');
+    await page.locator('summary[aria-label="القائمة"]').click();
+    await page.getByRole('link', { name: 'القدرات', exact: true }).last().click();
     await waitForRoute(page, '/qiyas');
     await page.getByRole('heading', { name: 'جدول مذاكرة القدرات' }).waitFor();
     await context.close();
