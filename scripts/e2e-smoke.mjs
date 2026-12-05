@@ -102,16 +102,16 @@ async function waitForRoute(page, route) {
 
 
 function findDetailsBySummary(html, summaryLabel) {
-  const detailsBlocks = [...html.matchAll(/<details\\b([^>]*)>([\\s\\S]*?)<\\/details>/gi)];
+  const detailsBlocks = [...html.matchAll(/<details\b([^>]*)>([\s\S]*?)<\/details>/gi)];
   for (const match of detailsBlocks) {
-    const summary = match[2].match(/<summary\\b[^>]*>([\\s\\S]*?)<\\/summary>/i)?.[1] ?? '';
+    const summary = match[2].match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1] ?? '';
     if (summary.includes(summaryLabel)) return match[2];
   }
   return null;
 }
 
 function sourceHeadingTexts(html) {
-  return [...html.matchAll(/<h2\\b[^>]*>([\\s\\S]*?)<\\/h2>/gi)]
+  return [...html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)]
     .map((match) => match[1].replace(/<[^>]*>/g, '').trim());
 }
 
@@ -164,7 +164,7 @@ try {
         const summary = quantDisclosure.locator('summary');
         await summary.waitFor({ state: 'visible' });
         await summary.click();
-        const sourceCard = quantDisclosure.getByRole('button').filter({ hasText: 'المفكر' }).first();
+        const sourceCard = quantDisclosure.locator('button').filter({ hasText: 'المفكر' }).first();
         await sourceCard.waitFor({ state: 'visible' });
         await sourceCard.click();
         await sourceCard.getByText('محدد للجدول', { exact: true }).waitFor({ state: 'visible' });
