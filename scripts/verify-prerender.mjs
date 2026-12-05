@@ -32,6 +32,34 @@ function readJsonLd(html, pagePath) {
   }
 }
 
+
+function findDetailsBySummary(html, summaryLabel) {
+  const labelIndex = html.indexOf(summaryLabel);
+  if (labelIndex < 0) return null;
+
+  const detailsStart = html.lastIndexOf('<details', labelIndex);
+  const detailsEnd = html.indexOf('</details>', labelIndex);
+  if (detailsStart < 0 || detailsEnd < 0) return null;
+
+  const openingEnd = html.indexOf('>', detailsStart);
+  const summaryStart = html.indexOf('<summary', openingEnd);
+  const summaryEnd = html.indexOf('</summary>', summaryStart);
+  if (openingEnd < 0 || summaryStart < 0 || summaryEnd < 0 || summaryEnd > detailsEnd) return null;
+
+  const summary = html.slice(summaryStart, summaryEnd);
+  if (!summary.includes(summaryLabel)) return null;
+
+  return {
+    attributes: html.slice(detailsStart + '<details'.length, openingEnd),
+    content: html.slice(openingEnd + 1, detailsEnd),
+  };
+}
+
+function headingTexts(html) {
+  return [...html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)]
+    .map((match) => match[1].replace(/<[^>]*>/g, '').trim());
+}
+
 for (const page of pages) {
   const output = join(dist, page.file);
   assert.ok(existsSync(output), 'Missing prerendered file: ' + page.file);
@@ -44,6 +72,24 @@ for (const page of pages) {
     if (page.path === '/qiyas') {
       assert.ok(html.includes('قسم القدرات'), 'Qiyas visible H1 must remain unchanged');
       assert.ok(!html.includes('جدول مذاكرة القدرات'), 'Qiyas visible H1 must not be rewritten');
+
+      const quantDisclosure = findDetailsBySummary(html, 'إضافة تدريب كمي');
+      assert.ok(quantDisclosure, 'Qiyas initial HTML must contain the closed quantitative training disclosure.');
+      assert.doesNotMatch(quantDisclosure.attributes, /(?:^|\s)open(?:\s|=|$)/i, 'Quantitative training must remain collapsed initially.');
+      assert.deepEqual(
+        headingTexts(quantDisclosure.content).sort(),
+        ['المنصف', 'المفكر'].sort(),
+        'Quantitative source cards must be inside their own disclosure, not only mentioned in a trigger label.',
+      );
+
+      const verbalDisclosure = findDetailsBySummary(html, 'إضافة تدريب لفظي');
+      assert.ok(verbalDisclosure, 'Qiyas initial HTML must contain the closed verbal training disclosure.');
+      assert.doesNotMatch(verbalDisclosure.attributes, /(?:^|\s)open(?:\s|=|$)/i, 'Verbal training must remain collapsed initially.');
+      assert.deepEqual(
+        headingTexts(verbalDisclosure.content),
+        ['دورة إيهاب عبد العظيم'],
+        'Verbal source card must be inside its own disclosure, not only mentioned in a trigger label.',
+      );
     }
     if (page.path === '/tahsili') {
       assert.ok(html.includes('قسم التحصيلي'), 'Tahsili visible H1 must remain unchanged');
@@ -170,4 +216,4 @@ console.log('[verify-bundle]', JSON.stringify({
   totalBrotliBytes,
   chunkDetails: bundleMetrics.sort((a, b) => b.rawBytes - a.rawBytes),
 }, null, 2));
-console.log('[verify-prerender] six routes, route-specific H1s, prerendered Tahsili content, robots directives, canonicals, structured data, 404-safe Vercel rewrites, Workbox route exclusions, llms.txt, IndexNow key, internal navigation, sitemap and bundle budget checks passed');
+console.log('[verify-prerender] six routes, route-specific H1s, Qiyas training source cards in closed disclosures, prerendered Tahsili content, robots directives, canonicals, structured data, 404-safe Vercel rewrites, Workbox route exclusions, llms.txt, IndexNow key, internal navigation, sitemap and bundle budget checks passed');

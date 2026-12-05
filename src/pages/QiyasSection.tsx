@@ -53,8 +53,12 @@ export default function QiyasSection() {
           <>
             <SectionBlock category="foundation" testType={testType} sources={foundationSources} isExpanded={expandedSections.has('foundation')} onToggle={() => toggleSection('foundation')} selectedSource={selectedInCategory('foundation')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} />
             <div className="my-6 grid gap-3 sm:grid-cols-2">
-              {!expandedSections.has('training-quant') && (<button onClick={() => toggleSection('training-quant')} className="group flex items-center justify-between rounded-2xl border border-sky-400/30 bg-sky-400/5 p-5 transition-all hover:border-sky-400/50 hover:bg-sky-400/10"><div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-sky-400/10 to-sky-600/5 border border-sky-400/30"><Calculator className="h-5 w-5 text-sky-400" /></div><div className="text-right"><div className="font-display text-base font-bold text-white">إضافة تدريب كمي</div><div className="text-xs text-ink-300">المنصف، المفكر</div></div></div><Plus className="h-5 w-5 text-sky-400 transition-transform group-hover:scale-110" /></button>)}
-              {!expandedSections.has('training-verbal') && (<button onClick={() => toggleSection('training-verbal')} className="group flex items-center justify-between rounded-2xl border border-gold-400/30 bg-gold-400/5 p-5 transition-all hover:border-gold-400/50 hover:bg-gold-400/10"><div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-gold-300/10 to-gold-500/5 border border-gold-400/30"><BookOpen className="h-5 w-5 text-gold-300" /></div><div className="text-right"><div className="font-display text-base font-bold text-white">إضافة تدريب لفظي</div><div className="text-xs text-ink-300">دورة إيهاب عبد العظيم</div></div></div><Plus className="h-5 w-5 text-gold-300 transition-transform group-hover:scale-110" /></button>)}
+              {!expandedSections.has('training-quant') && (
+                <SectionBlock category="training-quant" testType={testType} sources={quantSources} isExpanded={false} onToggle={() => toggleSection('training-quant')} selectedSource={selectedInCategory('training-quant')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} collapsedAsAddButton />
+              )}
+              {!expandedSections.has('training-verbal') && (
+                <SectionBlock category="training-verbal" testType={testType} sources={verbalSources} isExpanded={false} onToggle={() => toggleSection('training-verbal')} selectedSource={selectedInCategory('training-verbal')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} collapsedAsAddButton />
+              )}
             </div>
             {expandedSections.has('training-quant') && (<div className="animate-fade-up"><SectionBlock category="training-quant" testType={testType} sources={quantSources} isExpanded={true} onToggle={() => toggleSection('training-quant')} selectedSource={selectedInCategory('training-quant')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} /></div>)}
             {expandedSections.has('training-verbal') && (<div className="animate-fade-up"><SectionBlock category="training-verbal" testType={testType} sources={verbalSources} isExpanded={true} onToggle={() => toggleSection('training-verbal')} selectedSource={selectedInCategory('training-verbal')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} /></div>)}
@@ -83,20 +87,48 @@ export default function QiyasSection() {
   );
 }
 
-interface SectionBlockProps { category: SourceCategory; testType: TestType; sources: Source[]; isExpanded: boolean; onToggle: () => void; selectedSource?: Source; isSourceSelected: (id: string) => boolean; onToggleSource: (id: string, name: string, testType: TestType, groupId: string) => void; }
-function SectionBlock({ category, testType, sources, isExpanded, onToggle, selectedSource, isSourceSelected, onToggleSource }: SectionBlockProps) {
-  const meta = CATEGORY_META[category]; const Icon = meta.icon;
+interface SectionBlockProps { category: SourceCategory; testType: TestType; sources: Source[]; isExpanded: boolean; onToggle: () => void; selectedSource?: Source; isSourceSelected: (id: string) => boolean; onToggleSource: (id: string, name: string, testType: TestType, groupId: string) => void; collapsedAsAddButton?: boolean; }
+function SectionBlock({ category, testType, sources, isExpanded, onToggle, selectedSource, isSourceSelected, onToggleSource, collapsedAsAddButton = false }: SectionBlockProps) {
+  const meta = CATEGORY_META[category];
+  const Icon = meta.icon;
+  const isAddButtonState = collapsedAsAddButton && !isExpanded;
+  const collapsedLabel = category === 'training-quant' ? 'إضافة تدريب كمي' : 'إضافة تدريب لفظي';
+  const accentBorder = category === 'training-quant' ? 'border-sky-400/30' : 'border-gold-400/30';
+  const accentBackground = category === 'training-quant' ? 'bg-sky-400/5' : 'bg-gold-400/5';
+  const accentHover = category === 'training-quant'
+    ? 'hover:border-sky-400/50 hover:bg-sky-400/10'
+    : 'hover:border-gold-400/50 hover:bg-gold-400/10';
+
   return (
-    <details open={isExpanded} className={`overflow-hidden rounded-2xl border ${meta.border} bg-ink-850/60`}>
+    <details open={isExpanded} className={isAddButtonState ? '' : `overflow-hidden rounded-2xl border ${meta.border} bg-ink-850/60`}>
       <summary
         onClick={(event) => {
           event.preventDefault();
           onToggle();
         }}
-        className="flex w-full list-none cursor-pointer items-center justify-between p-5 transition-colors hover:bg-ink-800/40 [&::-webkit-details-marker]:hidden"
+        className={isAddButtonState
+          ? `group flex w-full list-none cursor-pointer items-center justify-between rounded-2xl border ${accentBorder} ${accentBackground} p-5 transition-all ${accentHover} [&::-webkit-details-marker]:hidden`
+          : "flex w-full list-none cursor-pointer items-center justify-between p-5 transition-colors hover:bg-ink-800/40 [&::-webkit-details-marker]:hidden"}
       >
-        <div className="flex items-center gap-3"><div className={`grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br ${meta.bg} border border-ink-600/50`}><Icon className={`h-5 w-5 ${meta.color}`} /></div><div className="text-right"><div className="font-display text-lg font-bold text-white">{meta.label}</div><div className="text-xs text-ink-300">{sources.length} مصادر متاحة{selectedSource && <span className="text-gold-300"> · محدد: {selectedSource.name}</span>}</div></div></div>
-        <ChevronDown className={`h-5 w-5 text-ink-300 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+        {isAddButtonState ? (
+          <>
+            <div className="flex items-center gap-3">
+              <div className={`grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br ${meta.bg} border ${accentBorder}`}>
+                <Icon className={`h-5 w-5 ${meta.color}`} />
+              </div>
+              <div className="text-right">
+                <div className="font-display text-base font-bold text-white">{collapsedLabel}</div>
+                <div className="text-xs text-ink-300">{sources.map((source) => source.name).join('، ')}</div>
+              </div>
+            </div>
+            <Plus className={`h-5 w-5 ${meta.color} transition-transform group-hover:scale-110`} />
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-3"><div className={`grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br ${meta.bg} border border-ink-600/50`}><Icon className={`h-5 w-5 ${meta.color}`} /></div><div className="text-right"><div className="font-display text-lg font-bold text-white">{meta.label}</div><div className="text-xs text-ink-300">{sources.length} مصادر متاحة{selectedSource && <span className="text-gold-300"> · محدد: {selectedSource.name}</span>}</div></div></div>
+            <ChevronDown className={`h-5 w-5 text-ink-300 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+          </>
+        )}
       </summary>
       <div className="grid gap-4 p-5 pt-0 sm:grid-cols-2 lg:grid-cols-3">
         {sources.map((source, i) => { const selected = isSourceSelected(source.id); return (
