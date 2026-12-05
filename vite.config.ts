@@ -41,6 +41,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // These routes have their own prerendered HTML files. Do not let the
+        // generic SPA navigation fallback replace them with index.html.
+        navigateFallbackDenylist: [/^\/(?:qiyas|tahsili)\/?(?:\?.*)?$/],
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
         runtimeCaching: [
           {

@@ -87,19 +87,25 @@ interface SectionBlockProps { category: SourceCategory; testType: TestType; sour
 function SectionBlock({ category, testType, sources, isExpanded, onToggle, selectedSource, isSourceSelected, onToggleSource }: SectionBlockProps) {
   const meta = CATEGORY_META[category]; const Icon = meta.icon;
   return (
-    <div className={`rounded-2xl border ${meta.border} bg-ink-850/60 overflow-hidden`}>
-      <button onClick={onToggle} className="flex w-full items-center justify-between p-5 transition-colors hover:bg-ink-800/40">
+    <details open={isExpanded} className={`overflow-hidden rounded-2xl border ${meta.border} bg-ink-850/60`}>
+      <summary
+        onClick={(event) => {
+          event.preventDefault();
+          onToggle();
+        }}
+        className="flex w-full list-none cursor-pointer items-center justify-between p-5 transition-colors hover:bg-ink-800/40 [&::-webkit-details-marker]:hidden"
+      >
         <div className="flex items-center gap-3"><div className={`grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br ${meta.bg} border border-ink-600/50`}><Icon className={`h-5 w-5 ${meta.color}`} /></div><div className="text-right"><div className="font-display text-lg font-bold text-white">{meta.label}</div><div className="text-xs text-ink-300">{sources.length} مصادر متاحة{selectedSource && <span className="text-gold-300"> · محدد: {selectedSource.name}</span>}</div></div></div>
         <ChevronDown className={`h-5 w-5 text-ink-300 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-      </button>
-      {isExpanded && (<div className="grid gap-4 p-5 pt-0 sm:grid-cols-2 lg:grid-cols-3">
+      </summary>
+      <div className="grid gap-4 p-5 pt-0 sm:grid-cols-2 lg:grid-cols-3">
         {sources.map((source, i) => { const selected = isSourceSelected(source.id); return (
           <button key={source.id} onClick={() => onToggleSource(source.id, source.name, testType, category)} className={`group relative overflow-hidden rounded-xl border p-4 text-right transition-all animate-fade-up ${selected ? 'border-gold-400/60 bg-gradient-to-br from-gold-400/10 to-transparent shadow-glow-gold' : 'border-ink-700 bg-ink-850/70 hover:border-ink-500 hover:bg-ink-800/70'}`} style={{ animationDelay: `${i * 60}ms` }}>
             {selected && <div className="absolute left-2.5 top-2.5 grid h-6 w-6 place-items-center rounded-full bg-gold-400 text-ink-950"><Check className="h-3.5 w-3.5" strokeWidth={3} /></div>}
             <div className="mb-2 text-xl">🧠</div><h2 className="mb-1 font-display text-sm font-bold text-white">{source.name}</h2>
             <div className="mt-2.5 flex items-center gap-1 text-[11px] font-bold">{selected ? <span className="text-gold-300">محدد للجدول</span> : <span className="flex items-center gap-1 text-ink-300 group-hover:text-gold-300"><Plus className="h-3 w-3" />إضافة للجدول</span>}</div>
           </button>);})}
-      </div>)}
-    </div>
+      </div>
+    </details>
   );
 }

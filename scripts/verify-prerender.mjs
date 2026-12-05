@@ -41,6 +41,18 @@ for (const page of pages) {
   assert.ok(html.includes('<link rel="canonical" href="' + url + '"'), 'Wrong canonical: ' + page.path);
   assert.ok(html.includes('<h1'), 'Missing H1: ' + page.path);
   if (page.indexable) {
+    if (page.path === '/qiyas') {
+      assert.ok(html.includes('قسم القدرات'), 'Qiyas visible H1 must remain unchanged');
+      assert.ok(!html.includes('جدول مذاكرة القدرات'), 'Qiyas visible H1 must not be rewritten');
+    }
+    if (page.path === '/tahsili') {
+      assert.ok(html.includes('قسم التحصيلي'), 'Tahsili visible H1 must remain unchanged');
+      assert.ok(!html.includes('جدول مذاكرة التحصيلي'), 'Tahsili visible H1 must not be rewritten');
+      for (const term of ['ناصر عبدالكريم', 'يلو', 'غشام', 'إينشتاين', 'الرياضيات', 'الفيزياء', 'الكيمياء', 'الأحياء']) {
+        assert.ok(html.includes(term), 'Tahsili prerendered HTML is missing initial content: ' + term);
+      }
+      assert.match(html, /<details[^>]*>[\s\S]*ناصر عبدالكريم[\s\S]*الرياضيات/, 'Tahsili source and subject choices should be present in native disclosure HTML');
+    }
     const h1Count = (html.match(/<h1\b/gi) || []).length;
     assert.equal(h1Count, 1, 'Expected exactly one H1 on public page: ' + page.path);
   }
@@ -72,6 +84,8 @@ for (const page of pages) {
 const home = readFileSync(join(dist, 'index.html'), 'utf8');
 assert.ok(home.includes('href="/qiyas"'), 'Home navigation is missing the Qiyas link');
 assert.ok(home.includes('href="/tahsili"'), 'Home navigation is missing the Tahsili link');
+
+// Confirm the existing navigation anchors remain present in the prerendered home page.
 
 const llms = readFileSync(join(dist, 'llms.txt'), 'utf8');
 assert.match(llms, /^#\s+منظومة المذاكرة/m, 'Missing llms.txt title');
@@ -111,6 +125,17 @@ assert.ok(
   'Supabase API responses must not be cached by the Workbox runtime configuration',
 );
 
+
+const vercelConfig = JSON.parse(readFileSync(join(process.cwd(), 'vercel.json'), 'utf8'));
+assert.equal(vercelConfig.trailingSlash, false, 'Vercel must redirect trailing-slash URLs to canonical paths');
+const rewriteSources = (vercelConfig.rewrites ?? []).map((rewrite) => rewrite.source);
+assert.ok(rewriteSources.includes('/qiyas') && rewriteSources.includes('/tahsili'), 'Vercel must keep explicit rewrites for SEO routes');
+assert.ok(!rewriteSources.some((source) => source === '/(.*)' || source === '/:path*'), 'Vercel must not rewrite every unknown URL to the home page');
+
+const serviceWorkerConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
+assert.ok(serviceWorkerConfig.includes('navigateFallbackDenylist'), 'Workbox must exclude prerendered SEO routes from the SPA navigation fallback');
+assert.match(serviceWorkerConfig, /qiyas[\s\S]*tahsili/, 'Workbox denylist must include both SEO routes');
+
 const assetsDir = join(dist, 'assets');
 assert.ok(existsSync(assetsDir), 'Missing Vite assets directory');
 const jsFiles = readdirSync(assetsDir).filter((file) => file.endsWith('.js'));
@@ -145,4 +170,4 @@ console.log('[verify-bundle]', JSON.stringify({
   totalBrotliBytes,
   chunkDetails: bundleMetrics.sort((a, b) => b.rawBytes - a.rawBytes),
 }, null, 2));
-console.log('[verify-prerender] six routes, one H1 per public page, titles, robots directives, canonicals, structured data, llms.txt, IndexNow key, internal navigation, sitemap and bundle budget checks passed');
+console.log('[verify-prerender] six routes, route-specific H1s, prerendered Tahsili content, robots directives, canonicals, structured data, 404-safe Vercel rewrites, Workbox route exclusions, llms.txt, IndexNow key, internal navigation, sitemap and bundle budget checks passed');
