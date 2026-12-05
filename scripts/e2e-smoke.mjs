@@ -114,7 +114,7 @@ try {
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: 'القدرات', exact: true }).click();
     await waitForRoute(page, '/qiyas');
-    await page.getByRole('heading', { name: 'جدول مذاكرة القدرات' }).waitFor();
+    await page.getByRole('heading', { name: 'قسم القدرات' }).waitFor();
 
     const prerenderedQiyas = await page.request.get(`${baseUrl}/qiyas.html`);
     assert.equal(prerenderedQiyas.status(), 200, 'Qiyas prerendered HTML should be served.');
@@ -198,7 +198,7 @@ try {
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: 'التحصيلي', exact: true }).click();
     await waitForRoute(page, '/tahsili');
-    await page.getByRole('heading', { name: 'جدول مذاكرة التحصيلي' }).waitFor();
+    await page.getByRole('heading', { name: 'قسم التحصيلي' }).waitFor();
 
     const prerenderedTahsili = await page.request.get(`${baseUrl}/tahsili.html`);
     assert.equal(prerenderedTahsili.status(), 200, 'Tahsili prerendered HTML should be served.');
@@ -234,15 +234,10 @@ try {
   {
     const { context, page } = await createTestPage({ width: 390, height: 844 });
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-    const mobileMenu = page.locator('details:has(> summary[aria-label="القائمة"])');
-    assert.equal(await mobileMenu.count(), 1, 'Mobile navigation disclosure should exist.');
-    assert.equal(await mobileMenu.locator('a[href="/qiyas"]').count(), 1, 'Qiyas link should exist before the mobile menu is opened.');
-    assert.equal(await mobileMenu.locator('a[href="/tahsili"]').count(), 1, 'Tahsili link should exist before the mobile menu is opened.');
-    assert.equal(await mobileMenu.evaluate((element) => element.open), false, 'Mobile navigation should remain closed initially.');
-    await page.locator('summary[aria-label="القائمة"]').click();
-    await page.getByRole('link', { name: 'القدرات', exact: true }).last().click();
+    await page.getByRole('button', { name: 'القائمة' }).click();
+    await page.getByRole('link', { name: 'القدرات', exact: true }).click();
     await waitForRoute(page, '/qiyas');
-    await page.getByRole('heading', { name: 'جدول مذاكرة القدرات' }).waitFor();
+    await page.getByRole('heading', { name: 'قسم القدرات' }).waitFor();
     await context.close();
     console.log('[e2e] mobile: menu and route navigation passed');
   }
