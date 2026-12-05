@@ -245,7 +245,7 @@ try {
       'The verbal source card must be present as a source heading inside its own disclosure.',
     );
 
-    await page.getByRole('button', { name: /إضافة تدريب كمي/ }).click();
+    await page.locator('main details > summary').filter({ hasText: 'إضافة تدريب كمي' }).click();
     const quantDisclosure = page.locator('details').filter({ hasText: 'تدريب كمي' });
     await quantDisclosure.locator('summary').waitFor({ state: 'visible' });
     await page.getByRole('heading', { name: 'المفكر', exact: true }).waitFor({ state: 'visible' });
