@@ -100,9 +100,108 @@ async function waitForRoute(page, route) {
   await page.waitForURL((url) => url.pathname === route, { timeout: 8000 });
 }
 
+
+function findDetailsBySummary(html, summaryLabel) {
+  const detailsBlocks = [...html.matchAll(/<details\\b([^>]*)>([\\s\\S]*?)<\\/details>/gi)];
+  for (const match of detailsBlocks) {
+    const summary = match[2].match(/<summary\\b[^>]*>([\\s\\S]*?)<\\/summary>/i)?.[1] ?? '';
+    if (summary.includes(summaryLabel)) return match[2];
+  }
+  return null;
+}
+
+function sourceHeadingTexts(html) {
+  return [...html.matchAll(/<h2\\b[^>]*>([\\s\\S]*?)<\\/h2>/gi)]
+    .map((match) => match[1].replace(/<[^>]*>/g, '').trim());
+}
+
 try {
   await waitForServer();
   browser = await chromium.launch({ headless: true });
+
+  // Direct-navigation and hydration tests: load each public URL as the first
+  // navigation, then verify the HTML response and interactive React disclosure.
+  {
+    const directRoutes = [
+      { path: '/', heading: null },
+      { path: '/qiyas', heading: 'قسم القدرات' },
+      { path: '/tahsili', heading: 'قسم التحصيلي' },
+    ];
+
+    for (const route of directRoutes) {
+      const { context, page } = await createTestPage();
+      const pageErrors = [];
+      const hydrationConsoleErrors = [];
+      page.on('pageerror', (error) => pageErrors.push(error.message));
+      page.on('console', (message) => {
+        if (message.type() === 'error' && /hydration|did not match|server html|#421/i.test(message.text())) {
+          hydrationConsoleErrors.push(message.text());
+        }
+      });
+
+      const response = await page.goto(`${baseUrl}${route.path}`, { waitUntil: 'domcontentloaded' });
+      assert.ok(response, `Direct navigation should return a response for ${route.path}.`);
+      assert.equal(response.status(), 200, `Direct navigation should return HTTP 200 for ${route.path}.`);
+      const initialHtml = await response.text();
+      assert.ok(initialHtml.includes('<div id="root">'), `Direct response should contain the app root for ${route.path}.`);
+      assert.ok(initialHtml.includes('<h1'), `Direct response should include prerendered H1 content for ${route.path}.`);
+      assert.ok(
+        initialHtml.includes(`href="https://my-schedule-black.vercel.app${route.path === '/' ? '/' : route.path}"`),
+        `Direct response should have the route-specific canonical for ${route.path}.`,
+      );
+
+      const heading = page.getByRole('heading', { level: 1 }).first();
+      await heading.waitFor({ state: 'visible' });
+      if (route.heading) {
+        await page.getByRole('heading', { name: route.heading, exact: true }).waitFor({ state: 'visible' });
+        assert.ok(initialHtml.includes(route.heading), `Initial HTML should include the expected heading for ${route.path}.`);
+      }
+
+      if (route.path === '/qiyas') {
+        const quantDisclosure = page.locator('main details').filter({
+          has: page.locator('h2', { hasText: 'المفكر' }),
+        }).first();
+        const summary = quantDisclosure.locator('summary');
+        await summary.waitFor({ state: 'visible' });
+        await summary.click();
+        const sourceCard = quantDisclosure.getByRole('button').filter({ hasText: 'المفكر' }).first();
+        await sourceCard.waitFor({ state: 'visible' });
+        await sourceCard.click();
+        await sourceCard.getByText('محدد للجدول', { exact: true }).waitFor({ state: 'visible' });
+        await summary.click();
+        await sourceCard.waitFor({ state: 'hidden' });
+        await summary.click();
+        await sourceCard.getByText('محدد للجدول', { exact: true }).waitFor({ state: 'visible' });
+      }
+
+      if (route.path === '/tahsili') {
+        await page.locator('main details > summary').first().click();
+        await page.locator('main details details > summary').filter({ hasText: 'ناصر عبدالكريم' }).click();
+        const mathCard = page.locator('button').filter({ hasText: 'الرياضيات' }).first();
+        await mathCard.click();
+        await mathCard.getByText('محدد', { exact: true }).waitFor({ state: 'visible' });
+      }
+
+      assert.deepEqual(pageErrors, [], `Direct navigation to ${route.path} must not produce uncaught browser errors.`);
+      assert.deepEqual(hydrationConsoleErrors, [], `Direct navigation to ${route.path} must not produce React hydration errors.`);
+      await context.close();
+    }
+
+    // Also open Qiyas directly at a common phone viewport.
+    const { context, page } = await createTestPage({ width: 390, height: 844 });
+    const phoneErrors = [];
+    page.on('pageerror', (error) => phoneErrors.push(error.message));
+    const phoneResponse = await page.goto(`${baseUrl}/qiyas`, { waitUntil: 'domcontentloaded' });
+    assert.equal(phoneResponse?.status(), 200, 'Direct Qiyas navigation on mobile should return HTTP 200.');
+    await page.getByRole('heading', { name: 'قسم القدرات', exact: true }).waitFor({ state: 'visible' });
+    await page.getByText('إضافة تدريب كمي', { exact: true }).click();
+    await page.getByRole('heading', { name: 'المفكر', exact: true }).waitFor({ state: 'visible' });
+    assert.deepEqual(phoneErrors, [], 'Direct Qiyas navigation on mobile must not produce uncaught browser errors.');
+    await context.close();
+
+    console.log('[e2e] direct routes: prerendered HTML, hydration, Qiyas disclosure selection, Tahsili subject selection, and mobile Qiyas passed');
+  }
+
 
   // Desktop smoke test: navigation, Qiyas schedule generation, task tracking,
   // local persistence, Notes autosave, and the login error state.
@@ -119,9 +218,23 @@ try {
     const prerenderedQiyas = await page.request.get(`${baseUrl}/qiyas.html`);
     assert.equal(prerenderedQiyas.status(), 200, 'Qiyas prerendered HTML should be served.');
     const qiyasHtml = await prerenderedQiyas.text();
-    for (const term of ['التأسيس', 'تدريب كمي', 'تدريب لفظي', 'المعاصر', 'إينشتاين', 'المنصف', 'محمد المرشد', 'المفكر', 'دورة إيهاب عبد العظيم']) {
+    for (const term of ['التأسيس', 'المعاصر', 'إينشتاين', 'محمد المرشد']) {
       assert.ok(qiyasHtml.includes(term), `Qiyas prerendered HTML should contain ${term} without user interaction.`);
     }
+    const quantDisclosureHtml = findDetailsBySummary(qiyasHtml, 'إضافة تدريب كمي');
+    assert.ok(quantDisclosureHtml, 'Qiyas initial HTML must include its closed quantitative disclosure.');
+    assert.deepEqual(
+      sourceHeadingTexts(quantDisclosureHtml).sort(),
+      ['المنصف', 'المفكر'].sort(),
+      'Quantitative source cards must be present as source headings inside their own disclosure.',
+    );
+    const verbalDisclosureHtml = findDetailsBySummary(qiyasHtml, 'إضافة تدريب لفظي');
+    assert.ok(verbalDisclosureHtml, 'Qiyas initial HTML must include its closed verbal disclosure.');
+    assert.deepEqual(
+      sourceHeadingTexts(verbalDisclosureHtml),
+      ['دورة إيهاب عبد العظيم'],
+      'The verbal source card must be present as a source heading inside its own disclosure.',
+    );
 
     await page.getByRole('button', { name: /إضافة تدريب كمي/ }).click();
     const quantDisclosure = page.locator('details').filter({ hasText: 'تدريب كمي' });
