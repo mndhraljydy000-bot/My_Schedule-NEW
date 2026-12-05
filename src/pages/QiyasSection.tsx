@@ -92,6 +92,7 @@ function SectionBlock({ category, testType, sources, isExpanded, onToggle, selec
   const meta = CATEGORY_META[category];
   const Icon = meta.icon;
   const isAddButtonState = collapsedAsAddButton && !isExpanded;
+  const collapsedLabel = category === 'training-quant' ? 'إضافة تدريب كمي' : 'إضافة تدريب لفظي';
   const accentBorder = category === 'training-quant' ? 'border-sky-400/30' : 'border-gold-400/30';
   const accentBackground = category === 'training-quant' ? 'bg-sky-400/5' : 'bg-gold-400/5';
   const accentHover = category === 'training-quant'
@@ -116,7 +117,7 @@ function SectionBlock({ category, testType, sources, isExpanded, onToggle, selec
                 <Icon className={`h-5 w-5 ${meta.color}`} />
               </div>
               <div className="text-right">
-                <div className="font-display text-base font-bold text-white">إضافة {meta.label}</div>
+                <div className="font-display text-base font-bold text-white">{collapsedLabel}</div>
                 <div className="text-xs text-ink-300">{sources.map((source) => source.name).join('، ')}</div>
               </div>
             </div>
