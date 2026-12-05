@@ -87,31 +87,40 @@ export default function Navbar() {
           )}
         </div>
 
-        <button onClick={() => setMobileOpen((o) => !o)} className="grid h-10 w-10 place-items-center rounded-xl border border-ink-600 bg-ink-800/60 text-ink-100 md:hidden" aria-label="القائمة">{mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
+        <details className="md:hidden" open={mobileOpen}>
+          <summary
+            onClick={(event) => {
+              event.preventDefault();
+              setMobileOpen((open) => !open);
+            }}
+            aria-label="القائمة"
+            className="grid h-10 w-10 list-none place-items-center rounded-xl border border-ink-600 bg-ink-800/60 text-ink-100 [&::-webkit-details-marker]:hidden"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </summary>
+          <div className="absolute inset-x-0 top-full border-t border-ink-700/60 bg-ink-900/95 px-4 py-3 md:hidden">
+            <div className="grid grid-cols-2 gap-2">
+              {NAV_ITEMS.map((item) => { const Icon = item.icon; const active = page === item.id; return (
+                <a key={item.id} href={PAGE_PATHS[item.id]} onPointerEnter={() => preloadPage(item.id)} onFocus={() => preloadPage(item.id)} onTouchStart={() => preloadPage(item.id)} onClick={(e) => handleNav(item.id, e)} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all ${active ? 'bg-ink-700/70 text-gold-300' : 'bg-ink-800/50 text-ink-200'}`}>
+                  <Icon className="h-4 w-4" /><span>{item.label}</span>
+                  {item.id === 'schedule' && schedule && scheduleConfirmed && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sky-500 px-1 text-[10px] font-bold text-white">{schedule.days.length}</span>}
+                </a>);})}
+            </div>
+            {streak > 0 && (() => { const t = getStreakTier(streak); return (<div className={`mt-2 flex items-center justify-center gap-1.5 rounded-full border ${t.border} ${t.bg} ${t.glow} px-3 py-1.5 text-xs font-bold ${t.text}`}><Flame className="h-4 w-4 animate-flame-flicker" /><span>شعلة الاستمرارية: {streak} أيام — {t.label}</span></div>); })()}
+            {user ? (
+              <div className="mt-3 flex items-center justify-between border-t border-ink-700/40 pt-3">
+                <span className="truncate text-xs text-ink-300">{user.email}</span>
+                <button onClick={handleSignOut} disabled={signingOut} className="flex items-center gap-1.5 rounded-lg border border-ink-600 bg-ink-800/60 px-3 py-1.5 text-xs font-bold text-red-400 transition-all hover:bg-red-500/10 disabled:opacity-50">
+                  <LogOut className="h-3.5 w-3.5" /> خروج
+                </button>
+              </div>
+            ) : (
+              <button onClick={handleSignIn} className="btn-gold mt-3 w-full"><LogIn className="h-4 w-4" />تسجيل الدخول</button>
+            )}
+          </div>
+        </details>
       </nav>
 
-      {mobileOpen && (
-        <div className="border-t border-ink-700/60 bg-ink-900/95 px-4 py-3 md:hidden">
-          <div className="grid grid-cols-2 gap-2">
-            {NAV_ITEMS.map((item) => { const Icon = item.icon; const active = page === item.id; return (
-              <a key={item.id} href={PAGE_PATHS[item.id]} onPointerEnter={() => preloadPage(item.id)} onFocus={() => preloadPage(item.id)} onTouchStart={() => preloadPage(item.id)} onClick={(e) => handleNav(item.id, e)} className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-all ${active ? 'bg-ink-700/70 text-gold-300' : 'bg-ink-800/50 text-ink-200'}`}>
-                <Icon className="h-4 w-4" /><span>{item.label}</span>
-                {item.id === 'schedule' && schedule && scheduleConfirmed && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sky-500 px-1 text-[10px] font-bold text-white">{schedule.days.length}</span>}
-              </a>);})}
-          </div>
-          {streak > 0 && (() => { const t = getStreakTier(streak); return (<div className={`mt-2 flex items-center justify-center gap-1.5 rounded-full border ${t.border} ${t.bg} ${t.glow} px-3 py-1.5 text-xs font-bold ${t.text}`}><Flame className="h-4 w-4 animate-flame-flicker" /><span>شعلة الاستمرارية: {streak} أيام — {t.label}</span></div>); })()}
-          {user ? (
-            <div className="mt-3 flex items-center justify-between border-t border-ink-700/40 pt-3">
-              <span className="truncate text-xs text-ink-300">{user.email}</span>
-              <button onClick={handleSignOut} disabled={signingOut} className="flex items-center gap-1.5 rounded-lg border border-ink-600 bg-ink-800/60 px-3 py-1.5 text-xs font-bold text-red-400 transition-all hover:bg-red-500/10 disabled:opacity-50">
-                <LogOut className="h-3.5 w-3.5" /> خروج
-              </button>
-            </div>
-          ) : (
-            <button onClick={handleSignIn} className="btn-gold mt-3 w-full"><LogIn className="h-4 w-4" />تسجيل الدخول</button>
-          )}
-        </div>
-      )}
       <Toast open={showBlockToast} onClose={() => setShowBlockToast(false)} message={blockMessage} />
     </header>
   );
