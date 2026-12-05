@@ -34,14 +34,25 @@ function readJsonLd(html, pagePath) {
 
 
 function findDetailsBySummary(html, summaryLabel) {
-  const detailsBlocks = [...html.matchAll(/<details\b([^>]*)>([\s\S]*?)<\/details>/gi)];
-  for (const match of detailsBlocks) {
-    const summary = match[2].match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1] ?? '';
-    if (summary.includes(summaryLabel)) {
-      return { attributes: match[1], content: match[2] };
-    }
-  }
-  return null;
+  const labelIndex = html.indexOf(summaryLabel);
+  if (labelIndex < 0) return null;
+
+  const detailsStart = html.lastIndexOf('<details', labelIndex);
+  const detailsEnd = html.indexOf('</details>', labelIndex);
+  if (detailsStart < 0 || detailsEnd < 0) return null;
+
+  const openingEnd = html.indexOf('>', detailsStart);
+  const summaryStart = html.indexOf('<summary', openingEnd);
+  const summaryEnd = html.indexOf('</summary>', summaryStart);
+  if (openingEnd < 0 || summaryStart < 0 || summaryEnd < 0 || summaryEnd > detailsEnd) return null;
+
+  const summary = html.slice(summaryStart, summaryEnd);
+  if (!summary.includes(summaryLabel)) return null;
+
+  return {
+    attributes: html.slice(detailsStart + '<details'.length, openingEnd),
+    content: html.slice(openingEnd + 1, detailsEnd),
+  };
 }
 
 function headingTexts(html) {
