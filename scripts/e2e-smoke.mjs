@@ -207,8 +207,8 @@ try {
       assert.ok(tahsiliHtml.includes(term), `Tahsili prerendered HTML should contain ${term} without user interaction.`);
     }
 
-    await page.locator('details > summary').first().click();
-    await page.locator('details details > summary').filter({ hasText: 'ناصر عبدالكريم' }).click();
+    await page.locator('main details > summary').first().click();
+    await page.locator('main details details > summary').filter({ hasText: 'ناصر عبدالكريم' }).click();
     await page.locator('button').filter({ hasText: 'الرياضيات' }).first().click();
     await page.getByRole('button', { name: /التالي: إدخال البيانات والتواريخ/ }).click();
 
