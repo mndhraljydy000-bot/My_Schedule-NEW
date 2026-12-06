@@ -296,6 +296,9 @@ try {
     await page.getByRole('heading', { name: 'المفكر', exact: true }).waitFor({ state: 'visible' });
     await quantDisclosure.locator('summary').click();
 
+    const foundationSummary = page.locator('main details > summary').filter({ hasText: /^إضافة مصدر التأسيس/ });
+    await foundationSummary.click();
+    await page.getByRole('heading', { name: 'المعاصر', exact: true }).waitFor({ state: 'visible' });
     await page.locator('button').filter({ hasText: 'المعاصر' }).first().click();
     await page.getByRole('button', { name: /التالي: إدخال البيانات والتواريخ/ }).click();
     // Keep the first study day actionable when the default weekly rest day is Friday.
