@@ -34,25 +34,37 @@ function readJsonLd(html, pagePath) {
 
 
 function findDetailsBySummary(html, summaryLabel) {
-  const labelIndex = html.indexOf(summaryLabel);
-  if (labelIndex < 0) return null;
+  let searchFrom = 0;
+  let labelIndex = html.indexOf(summaryLabel, searchFrom);
 
-  const detailsStart = html.lastIndexOf('<details', labelIndex);
-  const detailsEnd = html.indexOf('</details>', labelIndex);
-  if (detailsStart < 0 || detailsEnd < 0) return null;
+  while (labelIndex >= 0) {
+    const detailsStart = html.lastIndexOf('<details', labelIndex);
+    const detailsEnd = html.indexOf('</details>', labelIndex);
+    if (detailsStart >= 0 && detailsEnd >= 0) {
+      const openingEnd = html.indexOf('>', detailsStart);
+      const summaryStart = html.indexOf('<summary', openingEnd);
+      const summaryEnd = html.indexOf('</summary>', summaryStart);
+      if (
+        openingEnd >= 0 &&
+        summaryStart >= 0 &&
+        summaryEnd >= 0 &&
+        summaryEnd <= detailsEnd
+      ) {
+        const summary = html.slice(summaryStart, summaryEnd);
+        if (summary.includes(summaryLabel)) {
+          return {
+            attributes: html.slice(detailsStart + '<details'.length, openingEnd),
+            content: html.slice(openingEnd + 1, detailsEnd),
+          };
+        }
+      }
+    }
 
-  const openingEnd = html.indexOf('>', detailsStart);
-  const summaryStart = html.indexOf('<summary', openingEnd);
-  const summaryEnd = html.indexOf('</summary>', summaryStart);
-  if (openingEnd < 0 || summaryStart < 0 || summaryEnd < 0 || summaryEnd > detailsEnd) return null;
+    searchFrom = labelIndex + summaryLabel.length;
+    labelIndex = html.indexOf(summaryLabel, searchFrom);
+  }
 
-  const summary = html.slice(summaryStart, summaryEnd);
-  if (!summary.includes(summaryLabel)) return null;
-
-  return {
-    attributes: html.slice(detailsStart + '<details'.length, openingEnd),
-    content: html.slice(openingEnd + 1, detailsEnd),
-  };
+  return null;
 }
 
 function headingTexts(html) {
@@ -80,7 +92,7 @@ for (const page of pages) {
         assert.ok(qiyasGuide.content.includes(term), 'Qiyas study guide is missing: ' + term);
       }
 
-      const foundationDisclosure = findDetailsBySummary(html, '4 مصادر متاحة');
+      const foundationDisclosure = findDetailsBySummary(html, 'التأسيس');
       assert.ok(foundationDisclosure, 'Qiyas initial HTML must contain the foundation disclosure.');
       assert.doesNotMatch(foundationDisclosure.attributes, /(?:^|\s)open(?:\s|=|$)/i, 'Foundation sources must remain collapsed initially.');
 
