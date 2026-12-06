@@ -73,6 +73,13 @@ for (const page of pages) {
       assert.ok(html.includes('قسم القدرات'), 'Qiyas visible H1 must remain unchanged');
       assert.ok(!html.includes('جدول مذاكرة القدرات'), 'Qiyas visible H1 must not be rewritten');
 
+      const qiyasGuide = findDetailsBySummary(html, 'دليل اختيار المصادر وإعداد الخطة');
+      assert.ok(qiyasGuide, 'Qiyas initial HTML must contain the expandable study guide.');
+      assert.doesNotMatch(qiyasGuide.attributes, /(?:^|\\s)open(?:\\s|=|$)/i, 'Qiyas study guide must remain collapsed initially.');
+      for (const term of ['تبدأ من الصفر؟', 'أنهيت التأسيس؟', 'التدريب الكمي واللفظي بالتناوب', 'المراجعة المرحلية']) {
+        assert.ok(qiyasGuide.content.includes(term), 'Qiyas study guide is missing: ' + term);
+      }
+
       const quantDisclosure = findDetailsBySummary(html, 'إضافة تدريب كمي');
       assert.ok(quantDisclosure, 'Qiyas initial HTML must contain the closed quantitative training disclosure.');
       assert.doesNotMatch(quantDisclosure.attributes, /(?:^|\s)open(?:\s|=|$)/i, 'Quantitative training must remain collapsed initially.');
@@ -94,6 +101,13 @@ for (const page of pages) {
     if (page.path === '/tahsili') {
       assert.ok(html.includes('قسم التحصيلي'), 'Tahsili visible H1 must remain unchanged');
       assert.ok(!html.includes('جدول مذاكرة التحصيلي'), 'Tahsili visible H1 must not be rewritten');
+
+      const tahsiliGuide = findDetailsBySummary(html, 'دليل اختيار المصادر وإعداد الخطة');
+      assert.ok(tahsiliGuide, 'Tahsili initial HTML must contain the expandable study guide.');
+      assert.doesNotMatch(tahsiliGuide.attributes, /(?:^|\\s)open(?:\\s|=|$)/i, 'Tahsili study guide must remain collapsed initially.');
+      for (const term of ['ابدأ باختيار مصدرك وموادك', 'رتّب المواد حسب أولويتك', 'المراجعة الأسبوعية', 'المراجعة بعد فترة محددة', 'المراجعة المرحلية']) {
+        assert.ok(tahsiliGuide.content.includes(term), 'Tahsili study guide is missing: ' + term);
+      }
       for (const term of ['ناصر عبدالكريم', 'يلو', 'غشام', 'إينشتاين', 'الرياضيات', 'الفيزياء', 'الكيمياء', 'الأحياء']) {
         assert.ok(html.includes(term), 'Tahsili prerendered HTML is missing initial content: ' + term);
       }
