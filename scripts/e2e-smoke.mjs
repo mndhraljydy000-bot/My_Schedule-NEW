@@ -194,7 +194,7 @@ try {
         await page.getByRole('heading', { name: 'لا تهمل المراجعة', exact: true }).waitFor({ state: 'visible' });
         await studyGuideSummary.click();
 
-        await page.locator('main details > summary').filter({ hasText: 'المصادر' }).click();
+        await page.locator('main details > summary').filter({ hasText: /^المصادر/ }).click();
         await page.locator('main details details > summary').filter({ hasText: 'ناصر عبدالكريم' }).click();
         const mathCard = page.locator('button').filter({ hasText: 'الرياضيات' }).first();
         await mathCard.click();
