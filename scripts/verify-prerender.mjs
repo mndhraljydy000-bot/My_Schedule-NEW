@@ -73,12 +73,16 @@ for (const page of pages) {
       assert.ok(html.includes('قسم القدرات'), 'Qiyas visible H1 must remain unchanged');
       assert.ok(!html.includes('جدول مذاكرة القدرات'), 'Qiyas visible H1 must not be rewritten');
 
-      const qiyasGuide = findDetailsBySummary(html, 'دليل اختيار المصادر وإعداد الخطة');
+      const qiyasGuide = findDetailsBySummary(html, 'دليل اختيار المصادر وإعداد خطة القدرات');
       assert.ok(qiyasGuide, 'Qiyas initial HTML must contain the expandable study guide.');
       assert.doesNotMatch(qiyasGuide.attributes, /(?:^|\s)open(?:\s|=|$)/i, 'Qiyas study guide must remain collapsed initially.');
-      for (const term of ['تبدأ من الصفر؟', 'أنهيت التأسيس؟', 'التدريب الكمي واللفظي بالتناوب', 'المراجعة المرحلية']) {
+      for (const term of ['ابدأ من المرحلة التي تناسبك', 'إذا كنت تبدأ من الصفر:', 'أما إذا كنت قد أنهيت التأسيس:', 'مرحلة التأسيس:', 'مرحلة التدريب:', 'لا تنسَ المراجعة', 'اختر مصادرك بعناية، وأدخل بياناتك، ودع المنظومة ترتب لك طريق المذاكرة.']) {
         assert.ok(qiyasGuide.content.includes(term), 'Qiyas study guide is missing: ' + term);
       }
+
+      const foundationDisclosure = findDetailsBySummary(html, '4 مصادر متاحة');
+      assert.ok(foundationDisclosure, 'Qiyas initial HTML must contain the foundation disclosure.');
+      assert.doesNotMatch(foundationDisclosure.attributes, /(?:^|\\s)open(?:\\s|=|$)/i, 'Foundation sources must remain collapsed initially.');
 
       const quantDisclosure = findDetailsBySummary(html, 'إضافة تدريب كمي');
       assert.ok(quantDisclosure, 'Qiyas initial HTML must contain the closed quantitative training disclosure.');
