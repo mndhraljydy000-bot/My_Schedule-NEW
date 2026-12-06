@@ -167,17 +167,28 @@ try {
       }
 
       if (route.path === '/qiyas') {
-        const studyGuideSummary = page.locator('main details > summary').filter({ hasText: 'دليل اختيار المصادر وإعداد الخطة' });
+        const studyGuideSummary = page.locator('main details > summary').filter({ hasText: 'دليل اختيار المصادر وإعداد خطة القدرات' });
         await studyGuideSummary.click();
         await page.getByRole('heading', { name: 'كيف يرتّب النظام مهامك؟', exact: true }).waitFor({ state: 'visible' });
         await studyGuideSummary.click();
+
+        const foundationDisclosure = page.locator('main details').filter({
+          has: page.locator('summary').filter({ hasText: /^التأسيس/ }),
+        }).first();
+        assert.equal(await foundationDisclosure.getAttribute('open'), null, 'Foundation sources must start collapsed.');
 
         const quantDisclosure = page.locator('main details').filter({
           has: page.locator('h2', { hasText: 'المفكر' }),
         }).first();
         const summary = quantDisclosure.locator('summary');
         await summary.waitFor({ state: 'visible' });
+        const summaryYBefore = (await summary.boundingBox())?.y;
         await summary.click();
+        const summaryYAfter = (await summary.boundingBox())?.y;
+        assert.ok(
+          summaryYBefore !== undefined && summaryYAfter !== undefined && Math.abs(summaryYAfter - summaryYBefore) < 1,
+          'Quantitative training must expand directly below its original button.',
+        );
         const sourceCard = quantDisclosure.locator('button').filter({ hasText: 'المفكر' }).first();
         await sourceCard.waitFor({ state: 'visible' });
         await sourceCard.click();
@@ -213,8 +224,22 @@ try {
     const phoneResponse = await page.goto(`${baseUrl}/qiyas`, { waitUntil: 'domcontentloaded' });
     assert.equal(phoneResponse?.status(), 200, 'Direct Qiyas navigation on mobile should return HTTP 200.');
     await page.getByRole('heading', { name: 'قسم القدرات', exact: true }).waitFor({ state: 'visible' });
-    await page.getByText('إضافة تدريب كمي', { exact: true }).click();
+    const mobileFoundation = page.locator('main details').filter({
+      has: page.locator('summary').filter({ hasText: /^التأسيس/ }),
+    }).first();
+    assert.equal(await mobileFoundation.getAttribute('open'), null, 'Foundation sources must start collapsed on mobile.');
+    const mobileQuant = page.locator('main details').filter({
+      has: page.locator('h2', { hasText: 'المفكر' }),
+    }).first();
+    const mobileQuantSummary = mobileQuant.locator('summary');
+    const mobileQuantYBefore = (await mobileQuantSummary.boundingBox())?.y;
+    await mobileQuantSummary.click();
     await page.getByRole('heading', { name: 'المفكر', exact: true }).waitFor({ state: 'visible' });
+    const mobileQuantYAfter = (await mobileQuantSummary.boundingBox())?.y;
+    assert.ok(
+      mobileQuantYBefore !== undefined && mobileQuantYAfter !== undefined && Math.abs(mobileQuantYAfter - mobileQuantYBefore) < 1,
+      'Quantitative training must expand in place on mobile.',
+    );
     assert.deepEqual(phoneErrors, [], 'Direct Qiyas navigation on mobile must not produce uncaught browser errors.');
     await context.close();
 
