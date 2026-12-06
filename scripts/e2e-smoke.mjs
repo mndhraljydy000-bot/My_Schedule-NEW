@@ -169,7 +169,7 @@ try {
       if (route.path === '/qiyas') {
         const studyGuideSummary = page.locator('main details > summary').filter({ hasText: 'دليل اختيار المصادر وإعداد خطة القدرات' });
         await studyGuideSummary.click();
-        await page.getByRole('heading', { name: 'كيف يرتّب النظام مهامك؟', exact: true }).waitFor({ state: 'visible' });
+        await page.getByRole('heading', { name: 'كيف يوزّع النظام مهامك؟', exact: true }).waitFor({ state: 'visible' });
         await studyGuideSummary.click();
 
         const foundationDisclosure = page.locator('main details').filter({
