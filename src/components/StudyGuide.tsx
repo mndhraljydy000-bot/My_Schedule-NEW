@@ -13,14 +13,10 @@ export default function StudyGuide({ type }: StudyGuideProps) {
         'border-sky-400/30 hover:border-sky-400/45'
       }`}
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 transition-colors hover:bg-ink-800/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-400/60 sm:p-5 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 transition-colors hover:bg-ink-800/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/60 sm:p-5 [&::-webkit-details-marker]:hidden">
         <div className="flex min-w-0 items-center gap-3">
-          <div className={`grid h-11 w-11 flex-shrink-0 place-items-center rounded-xl border bg-gradient-to-br ${
-            isQiyas
-              ? 'border-gold-400/35 from-gold-300/15 to-gold-500/5'
-              : 'border-sky-400/35 from-sky-400/15 to-sky-600/5'
-          }`}>
-            <BookOpen className={`h-5 w-5 ${isQiyas ? 'text-gold-300' : 'text-sky-300'}`} />
+          <div className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-xl border border-sky-400/35 bg-gradient-to-br from-sky-400/15 to-sky-600/5">
+            <BookOpen className="h-5 w-5 text-sky-300" />
           </div>
           <div className="min-w-0 text-right">
             <div className="font-display text-sm font-bold text-white sm:text-base">
@@ -34,14 +30,8 @@ export default function StudyGuide({ type }: StudyGuideProps) {
           </div>
         </div>
         <div className="flex flex-shrink-0 items-center gap-2">
-          <span className={`hidden rounded-full border px-2.5 py-1 text-[10px] font-bold sm:inline-flex ${
-            isQiyas
-              ? 'border-gold-400/25 bg-gold-400/10 text-gold-200'
-              : 'border-sky-400/25 bg-sky-400/10 text-sky-200'
-          }`}>شرح مبسط</span>
-          <ChevronDown className={`h-5 w-5 transition-transform duration-200 group-open:rotate-180 ${
-            isQiyas ? 'text-gold-300' : 'text-sky-300'
-          }`} />
+          <span className="hidden rounded-full border border-sky-400/25 bg-sky-400/10 px-2.5 py-1 text-[10px] font-bold text-sky-200 sm:inline-flex">شرح مبسط</span>
+          <ChevronDown className="h-5 w-5 text-sky-300 transition-transform duration-200 group-open:rotate-180" />
         </div>
       </summary>
 
