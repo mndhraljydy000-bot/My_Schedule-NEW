@@ -34,25 +34,37 @@ function readJsonLd(html, pagePath) {
 
 
 function findDetailsBySummary(html, summaryLabel) {
-  const labelIndex = html.indexOf(summaryLabel);
-  if (labelIndex < 0) return null;
+  let searchFrom = 0;
+  let labelIndex = html.indexOf(summaryLabel, searchFrom);
 
-  const detailsStart = html.lastIndexOf('<details', labelIndex);
-  const detailsEnd = html.indexOf('</details>', labelIndex);
-  if (detailsStart < 0 || detailsEnd < 0) return null;
+  while (labelIndex >= 0) {
+    const detailsStart = html.lastIndexOf('<details', labelIndex);
+    const detailsEnd = html.indexOf('</details>', labelIndex);
+    if (detailsStart >= 0 && detailsEnd >= 0) {
+      const openingEnd = html.indexOf('>', detailsStart);
+      const summaryStart = html.indexOf('<summary', openingEnd);
+      const summaryEnd = html.indexOf('</summary>', summaryStart);
+      if (
+        openingEnd >= 0 &&
+        summaryStart >= 0 &&
+        summaryEnd >= 0 &&
+        summaryEnd <= detailsEnd
+      ) {
+        const summary = html.slice(summaryStart, summaryEnd);
+        if (summary.includes(summaryLabel)) {
+          return {
+            attributes: html.slice(detailsStart + '<details'.length, openingEnd),
+            content: html.slice(openingEnd + 1, detailsEnd),
+          };
+        }
+      }
+    }
 
-  const openingEnd = html.indexOf('>', detailsStart);
-  const summaryStart = html.indexOf('<summary', openingEnd);
-  const summaryEnd = html.indexOf('</summary>', summaryStart);
-  if (openingEnd < 0 || summaryStart < 0 || summaryEnd < 0 || summaryEnd > detailsEnd) return null;
+    searchFrom = labelIndex + summaryLabel.length;
+    labelIndex = html.indexOf(summaryLabel, searchFrom);
+  }
 
-  const summary = html.slice(summaryStart, summaryEnd);
-  if (!summary.includes(summaryLabel)) return null;
-
-  return {
-    attributes: html.slice(detailsStart + '<details'.length, openingEnd),
-    content: html.slice(openingEnd + 1, detailsEnd),
-  };
+  return null;
 }
 
 function headingTexts(html) {
@@ -72,6 +84,17 @@ for (const page of pages) {
     if (page.path === '/qiyas') {
       assert.ok(html.includes('قسم القدرات'), 'Qiyas visible H1 must remain unchanged');
       assert.ok(!html.includes('جدول مذاكرة القدرات'), 'Qiyas visible H1 must not be rewritten');
+
+      const qiyasGuide = findDetailsBySummary(html, 'دليل اختيار المصادر وإعداد خطة القدرات');
+      assert.ok(qiyasGuide, 'Qiyas initial HTML must contain the expandable study guide.');
+      assert.doesNotMatch(qiyasGuide.attributes, /(?:^|\s)open(?:\s|=|$)/i, 'Qiyas study guide must remain collapsed initially.');
+      for (const term of ['ابدأ من المرحلة التي تناسبك', 'إذا كنت تبدأ من الصفر:', 'أما إذا كنت قد أنهيت التأسيس:', 'مرحلة التأسيس:', 'مرحلة التدريب:', 'لا تنسَ المراجعة', 'اختر مصادرك بعناية، وأدخل بياناتك، ودع المنظومة ترتب لك طريق المذاكرة.']) {
+        assert.ok(qiyasGuide.content.includes(term), 'Qiyas study guide is missing: ' + term);
+      }
+
+      const foundationDisclosure = findDetailsBySummary(html, 'إضافة مصدر التأسيس');
+      assert.ok(foundationDisclosure, 'Qiyas initial HTML must contain the foundation disclosure.');
+      assert.doesNotMatch(foundationDisclosure.attributes, /(?:^|\s)open(?:\s|=|$)/i, 'Foundation sources must remain collapsed initially.');
 
       const quantDisclosure = findDetailsBySummary(html, 'إضافة تدريب كمي');
       assert.ok(quantDisclosure, 'Qiyas initial HTML must contain the closed quantitative training disclosure.');
@@ -94,6 +117,13 @@ for (const page of pages) {
     if (page.path === '/tahsili') {
       assert.ok(html.includes('قسم التحصيلي'), 'Tahsili visible H1 must remain unchanged');
       assert.ok(!html.includes('جدول مذاكرة التحصيلي'), 'Tahsili visible H1 must not be rewritten');
+
+      const tahsiliGuide = findDetailsBySummary(html, 'دليل اختيار المصادر وإعداد الخطة');
+      assert.ok(tahsiliGuide, 'Tahsili initial HTML must contain the expandable study guide.');
+      assert.doesNotMatch(tahsiliGuide.attributes, /(?:^|\s)open(?:\s|=|$)/i, 'Tahsili study guide must remain collapsed initially.');
+      for (const term of ['ابدأ باختيار مصدرك وموادك', 'رتّب المواد حسب أولويتك', 'المراجعة الأسبوعية', 'المراجعة بعد فترة محددة', 'المراجعة المرحلية']) {
+        assert.ok(tahsiliGuide.content.includes(term), 'Tahsili study guide is missing: ' + term);
+      }
       for (const term of ['ناصر عبدالكريم', 'يلو', 'غشام', 'إينشتاين', 'الرياضيات', 'الفيزياء', 'الكيمياء', 'الأحياء']) {
         assert.ok(html.includes(term), 'Tahsili prerendered HTML is missing initial content: ' + term);
       }
