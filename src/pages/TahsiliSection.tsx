@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { TAHSILI_SOURCES, TAHSILI_SUBJECTS } from '../data/sources';
 import type { TahsiliSubject } from '../data/sources';
 import ScheduleConfigForm from '../components/ScheduleConfigForm';
+import StudyGuide from '../components/StudyGuide';
 import { BookMarked, Check, Plus, X, Sparkles, ChevronLeft, Layers, ArrowLeft, PlayCircle, FileText, ChevronDown, Sigma, Atom, FlaskConical, Leaf, AlertCircle } from 'lucide-react';
 import { getMaxForSource } from '../context/AppContext';
 
@@ -47,6 +48,7 @@ export default function TahsiliSection() {
     <div className="animate-fade-in px-4 py-8 sm:px-6">
       <div className="mx-auto max-w-5xl">
         <div className="mb-8 text-center"><h1 className="section-title text-3xl text-white sm:text-4xl">قسم التحصيلي</h1><p className="mt-2 text-sm text-ink-300">اختر مصدراً واحداً، ثم حدد المواد التي تريد مذاكرتها منه</p></div>
+        <StudyGuide type="tahsili" />
         {testTypeSources.length > 0 && (
           <div className="mb-6 animate-pop"><div className="card p-4">
             <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><Layers className="h-4 w-4 text-gold-300" /><span className="text-sm font-bold text-white">المواد المحددة ({testTypeSources.length})</span></div>
