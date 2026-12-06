@@ -173,7 +173,7 @@ try {
         await studyGuideSummary.click();
 
         const foundationDisclosure = page.locator('main details').filter({
-          has: page.locator('summary').filter({ hasText: /^التأسيس/ }),
+          has: page.locator('summary').filter({ hasText: /^إضافة مصدر التأسيس/ }),
         }).first();
         assert.equal(await foundationDisclosure.getAttribute('open'), null, 'Foundation sources must start collapsed.');
 
@@ -225,7 +225,7 @@ try {
     assert.equal(phoneResponse?.status(), 200, 'Direct Qiyas navigation on mobile should return HTTP 200.');
     await page.getByRole('heading', { name: 'قسم القدرات', exact: true }).waitFor({ state: 'visible' });
     const mobileFoundation = page.locator('main details').filter({
-      has: page.locator('summary').filter({ hasText: /^التأسيس/ }),
+      has: page.locator('summary').filter({ hasText: /^إضافة مصدر التأسيس/ }),
     }).first();
     assert.equal(await mobileFoundation.getAttribute('open'), null, 'Foundation sources must start collapsed on mobile.');
     const mobileQuant = page.locator('main details').filter({
