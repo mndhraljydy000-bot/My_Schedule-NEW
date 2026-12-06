@@ -53,7 +53,7 @@ export default function QiyasSection() {
         )}
         {!showInputs ? (
           <>
-            <SectionBlock category="foundation" testType={testType} sources={foundationSources} isExpanded={expandedSections.has('foundation')} onToggle={() => toggleSection('foundation')} selectedSource={selectedInCategory('foundation')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} />
+            <SectionBlock category="foundation" testType={testType} sources={foundationSources} isExpanded={expandedSections.has('foundation')} onToggle={() => toggleSection('foundation')} selectedSource={selectedInCategory('foundation')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} collapsedAsAddButton={!expandedSections.has('foundation')} />
             <div className="my-6 grid gap-3 sm:grid-cols-2">
               <div className={expandedSections.has('training-quant') ? 'sm:col-span-2' : ''}>
                 <SectionBlock category="training-quant" testType={testType} sources={quantSources} isExpanded={expandedSections.has('training-quant')} onToggle={() => toggleSection('training-quant')} selectedSource={selectedInCategory('training-quant')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} collapsedAsAddButton={!expandedSections.has('training-quant')} />
@@ -92,7 +92,11 @@ function SectionBlock({ category, testType, sources, isExpanded, onToggle, selec
   const meta = CATEGORY_META[category];
   const Icon = meta.icon;
   const isAddButtonState = collapsedAsAddButton && !isExpanded;
-  const collapsedLabel = category === 'training-quant' ? 'إضافة تدريب كمي' : 'إضافة تدريب لفظي';
+  const collapsedLabel = category === 'foundation'
+    ? 'إضافة مصدر التأسيس'
+    : category === 'training-quant'
+      ? 'إضافة تدريب كمي'
+      : 'إضافة تدريب لفظي';
   const accentBorder = 'border-gold-400/30';
   const accentBackground = 'bg-gold-400/5';
   const accentHover = 'hover:border-gold-400/50 hover:bg-gold-400/10';
