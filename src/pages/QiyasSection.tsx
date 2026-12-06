@@ -9,7 +9,7 @@ import { getMaxForSource } from '../context/AppContext';
 
 const CATEGORY_META: Record<SourceCategory, { label: string; icon: typeof BookMarked; color: string; bg: string; border: string }> = {
   'foundation': { label: 'التأسيس', icon: BookMarked, color: 'text-gold-300', bg: 'from-gold-300/10 to-gold-500/5', border: 'border-gold-400/40' },
-  'training-quant': { label: 'تدريب كمي', icon: Calculator, color: 'text-sky-400', bg: 'from-sky-400/10 to-sky-600/5', border: 'border-sky-400/40' },
+  'training-quant': { label: 'تدريب كمي', icon: Calculator, color: 'text-gold-300', bg: 'from-gold-300/10 to-gold-500/5', border: 'border-gold-400/40' },
   'training-verbal': { label: 'تدريب لفظي', icon: BookOpen, color: 'text-gold-300', bg: 'from-gold-300/10 to-gold-500/5', border: 'border-gold-400/40' },
 };
 
@@ -17,7 +17,7 @@ export default function QiyasSection() {
   const { selectedSources, toggleSource, isSourceSelected, removeSource, inputs, setInput, requestGenerate, generateSchedule, setPage, telegramVerified } = useApp();
   const [showInputs, setShowInputs] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
-  const [expandedSections, setExpandedSections] = useState<Set<SourceCategory>>(new Set(['foundation']));
+  const [expandedSections, setExpandedSections] = useState<Set<SourceCategory>>(new Set());
   const testType: TestType = 'qiyas';
   const toggleSection = (cat: SourceCategory) => setExpandedSections((prev) => { const n = new Set(prev); n.has(cat) ? n.delete(cat) : n.add(cat); return n; });
 
@@ -55,15 +55,13 @@ export default function QiyasSection() {
           <>
             <SectionBlock category="foundation" testType={testType} sources={foundationSources} isExpanded={expandedSections.has('foundation')} onToggle={() => toggleSection('foundation')} selectedSource={selectedInCategory('foundation')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} />
             <div className="my-6 grid gap-3 sm:grid-cols-2">
-              {!expandedSections.has('training-quant') && (
-                <SectionBlock category="training-quant" testType={testType} sources={quantSources} isExpanded={false} onToggle={() => toggleSection('training-quant')} selectedSource={selectedInCategory('training-quant')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} collapsedAsAddButton />
-              )}
-              {!expandedSections.has('training-verbal') && (
-                <SectionBlock category="training-verbal" testType={testType} sources={verbalSources} isExpanded={false} onToggle={() => toggleSection('training-verbal')} selectedSource={selectedInCategory('training-verbal')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} collapsedAsAddButton />
-              )}
+              <div className={expandedSections.has('training-quant') ? 'sm:col-span-2' : ''}>
+                <SectionBlock category="training-quant" testType={testType} sources={quantSources} isExpanded={expandedSections.has('training-quant')} onToggle={() => toggleSection('training-quant')} selectedSource={selectedInCategory('training-quant')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} collapsedAsAddButton={!expandedSections.has('training-quant')} />
+              </div>
+              <div className={expandedSections.has('training-verbal') ? 'sm:col-span-2' : ''}>
+                <SectionBlock category="training-verbal" testType={testType} sources={verbalSources} isExpanded={expandedSections.has('training-verbal')} onToggle={() => toggleSection('training-verbal')} selectedSource={selectedInCategory('training-verbal')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} collapsedAsAddButton={!expandedSections.has('training-verbal')} />
+              </div>
             </div>
-            {expandedSections.has('training-quant') && (<div className="animate-fade-up"><SectionBlock category="training-quant" testType={testType} sources={quantSources} isExpanded={true} onToggle={() => toggleSection('training-quant')} selectedSource={selectedInCategory('training-quant')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} /></div>)}
-            {expandedSections.has('training-verbal') && (<div className="animate-fade-up"><SectionBlock category="training-verbal" testType={testType} sources={verbalSources} isExpanded={true} onToggle={() => toggleSection('training-verbal')} selectedSource={selectedInCategory('training-verbal')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} /></div>)}
             {testTypeSources.length > 0 && (<div className="mt-8 text-center animate-pop"><button onClick={() => setShowInputs(true)} className="btn-gold"><ArrowLeft className="h-5 w-5" />التالي: إدخال البيانات والتواريخ</button></div>)}
           </>
         ) : (
@@ -95,11 +93,9 @@ function SectionBlock({ category, testType, sources, isExpanded, onToggle, selec
   const Icon = meta.icon;
   const isAddButtonState = collapsedAsAddButton && !isExpanded;
   const collapsedLabel = category === 'training-quant' ? 'إضافة تدريب كمي' : 'إضافة تدريب لفظي';
-  const accentBorder = category === 'training-quant' ? 'border-sky-400/30' : 'border-gold-400/30';
-  const accentBackground = category === 'training-quant' ? 'bg-sky-400/5' : 'bg-gold-400/5';
-  const accentHover = category === 'training-quant'
-    ? 'hover:border-sky-400/50 hover:bg-sky-400/10'
-    : 'hover:border-gold-400/50 hover:bg-gold-400/10';
+  const accentBorder = 'border-gold-400/30';
+  const accentBackground = 'bg-gold-400/5';
+  const accentHover = 'hover:border-gold-400/50 hover:bg-gold-400/10';
 
   return (
     <details open={isExpanded} className={isAddButtonState ? '' : `overflow-hidden rounded-2xl border ${meta.border} bg-ink-850/60`}>
