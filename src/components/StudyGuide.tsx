@@ -10,9 +10,7 @@ export default function StudyGuide({ type }: StudyGuideProps) {
   return (
     <details
       className={`group mb-6 overflow-hidden rounded-2xl border bg-gradient-to-br from-ink-850/95 via-ink-850/80 to-ink-900/90 shadow-soft transition-colors ${
-        isQiyas
-          ? 'border-gold-400/30 hover:border-gold-400/45'
-          : 'border-sky-400/30 hover:border-sky-400/45'
+        'border-sky-400/30 hover:border-sky-400/45'
       }`}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 transition-colors hover:bg-ink-800/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-400/60 sm:p-5 [&::-webkit-details-marker]:hidden">
@@ -26,7 +24,7 @@ export default function StudyGuide({ type }: StudyGuideProps) {
           </div>
           <div className="min-w-0 text-right">
             <div className="font-display text-sm font-bold text-white sm:text-base">
-              دليل اختيار المصادر وإعداد الخطة
+              {isQiyas ? 'دليل اختيار المصادر وإعداد خطة القدرات' : 'دليل اختيار المصادر وإعداد الخطة'}
             </div>
             <p className="mt-1 text-xs leading-relaxed text-ink-300">
               {isQiyas
@@ -53,19 +51,19 @@ export default function StudyGuide({ type }: StudyGuideProps) {
             <div>
               <div className="mb-3 flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-gold-300" />
-                <h2 className="font-display text-base font-bold text-white">اختر المصادر بما يناسب مرحلتك</h2>
+                <h2 className="font-display text-base font-bold text-white">ابدأ من المرحلة التي تناسبك</h2>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-gold-400/20 bg-gold-400/[0.045] p-3.5">
-                  <h3 className="mb-1.5 text-sm font-bold text-gold-200">تبدأ من الصفر؟</h3>
+                  <h3 className="mb-1.5 text-sm font-bold text-gold-200">إذا كنت تبدأ من الصفر:</h3>
                   <p className="text-xs leading-6 text-ink-200">
-                    اختر مصدرًا واحدًا للتأسيس، ومصدرًا للتدريب الكمي، ومصدرًا للتدريب اللفظي. بهذه الطريقة تبدأ ببناء أساسك أولًا، ثم تنتقل إلى التدريب على القسمين.
+                    ننصحك باختيار مصدر للتأسيس، ومصدر للتدريب الكمي، ومصدر للتدريب اللفظي. بهذه الطريقة تبدأ ببناء أساسك أولًا، ثم تنتقل إلى التدريب على القسمين الكمي واللفظي.
                   </p>
                 </div>
                 <div className="rounded-xl border border-ink-700 bg-ink-800/35 p-3.5">
-                  <h3 className="mb-1.5 text-sm font-bold text-white">أنهيت التأسيس؟</h3>
+                  <h3 className="mb-1.5 text-sm font-bold text-white">أما إذا كنت قد أنهيت التأسيس:</h3>
                   <p className="text-xs leading-6 text-ink-200">
-                    يمكنك اختيار مصدري التدريب الكمي واللفظي مباشرة، أو إضافة مصدر تأسيس إذا رغبت في مراجعة الأساسيات والعودة إليها.
+                    يمكنك تجاوز قسم التأسيس واختيار مصادر التدريب الكمي واللفظي مباشرة، أو اختيار مصدر تأسيس للعودة إلى الأساسيات ومراجعتها متى احتجت.
                   </p>
                 </div>
               </div>
@@ -74,20 +72,27 @@ export default function StudyGuide({ type }: StudyGuideProps) {
             <div className="rounded-xl border border-ink-700 bg-ink-800/35 p-3.5">
               <div className="mb-2 flex items-center gap-2">
                 <Layers className="h-4 w-4 text-sky-300" />
-                <h3 className="text-sm font-bold text-white">كيف يرتّب النظام مهامك؟</h3>
+                <h3 className="text-sm font-bold text-white">كيف يوزّع النظام مهامك؟</h3>
               </div>
               <p className="text-xs leading-6 text-ink-200">
-                إذا اخترت التأسيس مع التدريب، يضع النظام مهام التأسيس أولًا. وبعد اكتمالها، يوزّع مهام التدريب الكمي واللفظي بالتناوب، مع مراعاة أعداد الفيديوهات والاختبارات التي أدخلتها. يساعد ذلك على توازن التقدم بين القسمين، لكن قد يختلف موعد انتهاء كل قسم إذا اختلفت أعداد مهامه.
+                عند اختيار مصدر للتأسيس ومصدري التدريب الكمي واللفظي، يرتب النظام خطتك تلقائيًا على مرحلتين:
+              </p>
+              <ol className="mt-2 list-decimal space-y-2 pr-5 text-xs leading-6 text-ink-200">
+                <li><strong className="text-white">مرحلة التأسيس:</strong> تُرتب مهام التأسيس أولًا حتى تنتهي منها.</li>
+                <li><strong className="text-white">مرحلة التدريب:</strong> بعد ذلك يبدأ توزيع مهام التدريب الكمي واللفظي بالتناوب، ليحافظ على توازن التقدم بين القسمين قدر الإمكان، وفق أعداد الفيديوهات والاختبارات التي أدخلتها.</li>
+              </ol>
+              <p className="mt-3 text-xs leading-6 text-ink-200">
+                وبذلك لن تحتاج إلى تقسيم المهام يدويًا أو تحديد متى تنتقل من التأسيس إلى التدريب؛ فالمنظومة تتولى ترتيبها لك.
               </p>
             </div>
 
             <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.045] p-3.5">
               <div className="mb-2 flex items-center gap-2">
                 <RefreshCw className="h-4 w-4 text-emerald-300" />
-                <h3 className="text-sm font-bold text-emerald-200">استفد من المراجعة المرحلية</h3>
+                <h3 className="text-sm font-bold text-emerald-200">لا تنسَ المراجعة</h3>
               </div>
               <p className="text-xs leading-6 text-ink-200">
-                عند تفعيل المراجعة المرحلية، يضيف النظام أيامًا للمراجعة بعد إتمام التأسيس وقبل بدء التدريب. ويمكنك تحديد عدد أيام المراجعة التي تناسب خطتك.
+                يمكنك تفعيل المراجعة المرحلية لتُضاف أيام مراجعة بعد انتهاء التأسيس وقبل الانتقال إلى التدريب، مع تحديد عدد الأيام التي تناسب خطتك.
               </p>
             </div>
           </>
@@ -148,7 +153,7 @@ export default function StudyGuide({ type }: StudyGuideProps) {
 
         <p className={`pt-1 text-center text-xs font-semibold ${isQiyas ? 'text-gold-200' : 'text-sky-200'}`}>
           {isQiyas
-            ? 'اختر مصادرك، وأدخل بياناتك، ودع المنظومة ترتّب لك طريق المذاكرة.'
+            ? 'اختر مصادرك بعناية، وأدخل بياناتك، ودع المنظومة ترتب لك طريق المذاكرة.'
             : 'ذاكر، وراجع، وانتقل من مادة إلى أخرى بخطة واضحة تناسب وقتك.'}
         </p>
       </div>
