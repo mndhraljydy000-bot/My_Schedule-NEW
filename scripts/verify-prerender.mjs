@@ -82,7 +82,7 @@ for (const page of pages) {
 
       const foundationDisclosure = findDetailsBySummary(html, '4 مصادر متاحة');
       assert.ok(foundationDisclosure, 'Qiyas initial HTML must contain the foundation disclosure.');
-      assert.doesNotMatch(foundationDisclosure.attributes, /(?:^|\\s)open(?:\\s|=|$)/i, 'Foundation sources must remain collapsed initially.');
+      assert.doesNotMatch(foundationDisclosure.attributes, /(?:^|\s)open(?:\s|=|$)/i, 'Foundation sources must remain collapsed initially.');
 
       const quantDisclosure = findDetailsBySummary(html, 'إضافة تدريب كمي');
       assert.ok(quantDisclosure, 'Qiyas initial HTML must contain the closed quantitative training disclosure.');
