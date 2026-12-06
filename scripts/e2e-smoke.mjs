@@ -124,6 +124,10 @@ function sourceHeadingTexts(html) {
     .map((match) => match[1].replace(/<[^>]*>/g, '').trim());
 }
 
+async function getDocumentY(locator) {
+  return locator.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+}
+
 try {
   await waitForServer();
   browser = await chromium.launch({ headless: true });
@@ -182,9 +186,9 @@ try {
         }).first();
         const summary = quantDisclosure.locator('summary');
         await summary.waitFor({ state: 'visible' });
-        const summaryYBefore = (await summary.boundingBox())?.y;
+        const summaryYBefore = await getDocumentY(summary);
         await summary.click();
-        const summaryYAfter = (await summary.boundingBox())?.y;
+        const summaryYAfter = await getDocumentY(summary);
         assert.ok(
           summaryYBefore !== undefined && summaryYAfter !== undefined && Math.abs(summaryYAfter - summaryYBefore) < 1,
           'Quantitative training must expand directly below its original button.',
@@ -232,10 +236,10 @@ try {
       has: page.locator('h2', { hasText: 'المفكر' }),
     }).first();
     const mobileQuantSummary = mobileQuant.locator('summary');
-    const mobileQuantYBefore = (await mobileQuantSummary.boundingBox())?.y;
+    const mobileQuantYBefore = await getDocumentY(mobileQuantSummary);
     await mobileQuantSummary.click();
     await page.getByRole('heading', { name: 'المفكر', exact: true }).waitFor({ state: 'visible' });
-    const mobileQuantYAfter = (await mobileQuantSummary.boundingBox())?.y;
+    const mobileQuantYAfter = await getDocumentY(mobileQuantSummary);
     assert.ok(
       mobileQuantYBefore !== undefined && mobileQuantYAfter !== undefined && Math.abs(mobileQuantYAfter - mobileQuantYBefore) < 1,
       'Quantitative training must expand in place on mobile.',
