@@ -55,10 +55,10 @@ export default function QiyasSection() {
           <>
             <SectionBlock category="foundation" testType={testType} sources={foundationSources} isExpanded={expandedSections.has('foundation')} onToggle={() => toggleSection('foundation')} selectedSource={selectedInCategory('foundation')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} collapsedAsAddButton={!expandedSections.has('foundation')} />
             <div className="my-6 grid gap-3 sm:grid-cols-2">
-              <div className={expandedSections.has('training-quant') ? 'sm:col-span-2' : ''}>
+              <div>
                 <SectionBlock category="training-quant" testType={testType} sources={quantSources} isExpanded={expandedSections.has('training-quant')} onToggle={() => toggleSection('training-quant')} selectedSource={selectedInCategory('training-quant')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} collapsedAsAddButton={!expandedSections.has('training-quant')} />
               </div>
-              <div className={expandedSections.has('training-verbal') ? 'sm:col-span-2' : ''}>
+              <div>
                 <SectionBlock category="training-verbal" testType={testType} sources={verbalSources} isExpanded={expandedSections.has('training-verbal')} onToggle={() => toggleSection('training-verbal')} selectedSource={selectedInCategory('training-verbal')} isSourceSelected={isSourceSelected} onToggleSource={toggleSource} collapsedAsAddButton={!expandedSections.has('training-verbal')} />
               </div>
             </div>
