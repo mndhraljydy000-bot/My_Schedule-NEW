@@ -167,6 +167,11 @@ try {
       }
 
       if (route.path === '/qiyas') {
+        const studyGuideSummary = page.locator('main details > summary').filter({ hasText: 'دليل اختيار المصادر وإعداد الخطة' });
+        await studyGuideSummary.click();
+        await page.getByRole('heading', { name: 'كيف يرتّب النظام مهامك؟', exact: true }).waitFor({ state: 'visible' });
+        await studyGuideSummary.click();
+
         const quantDisclosure = page.locator('main details').filter({
           has: page.locator('h2', { hasText: 'المفكر' }),
         }).first();
@@ -184,7 +189,12 @@ try {
       }
 
       if (route.path === '/tahsili') {
-        await page.locator('main details > summary').first().click();
+        const studyGuideSummary = page.locator('main details > summary').filter({ hasText: 'دليل اختيار المصادر وإعداد الخطة' });
+        await studyGuideSummary.click();
+        await page.getByRole('heading', { name: 'لا تهمل المراجعة', exact: true }).waitFor({ state: 'visible' });
+        await studyGuideSummary.click();
+
+        await page.locator('main details > summary').filter({ hasText: 'المصادر' }).click();
         await page.locator('main details details > summary').filter({ hasText: 'ناصر عبدالكريم' }).click();
         const mathCard = page.locator('button').filter({ hasText: 'الرياضيات' }).first();
         await mathCard.click();
