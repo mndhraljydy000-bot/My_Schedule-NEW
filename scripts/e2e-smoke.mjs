@@ -124,8 +124,13 @@ function sourceHeadingTexts(html) {
     .map((match) => match[1].replace(/<[^>]*>/g, '').trim());
 }
 
-async function getDocumentY(locator) {
-  return locator.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+async function getGridOffsetY(locator) {
+  return locator.evaluate((element) => {
+    const details = element.closest('details');
+    const grid = details?.parentElement?.parentElement;
+    if (!details || !grid) return Number.NaN;
+    return details.getBoundingClientRect().top - grid.getBoundingClientRect().top;
+  });
 }
 
 try {
@@ -186,12 +191,13 @@ try {
         }).first();
         const summary = quantDisclosure.locator('summary');
         await summary.waitFor({ state: 'visible' });
-        const summaryYBefore = await getDocumentY(summary);
+        const summaryYBefore = await getGridOffsetY(summary);
         await summary.click();
-        const summaryYAfter = await getDocumentY(summary);
+        await page.getByRole('heading', { name: 'المفكر', exact: true }).waitFor({ state: 'visible' });
+        const summaryYAfter = await getGridOffsetY(summary);
         assert.ok(
-          summaryYBefore !== undefined && summaryYAfter !== undefined && Math.abs(summaryYAfter - summaryYBefore) < 1,
-          'Quantitative training must expand directly below its original button.',
+          Number.isFinite(summaryYBefore) && Number.isFinite(summaryYAfter) && Math.abs(summaryYAfter - summaryYBefore) < 1,
+          `Quantitative training must expand in place (${summaryYBefore} -> ${summaryYAfter}).`,
         );
         const sourceCard = quantDisclosure.locator('button').filter({ hasText: 'المفكر' }).first();
         await sourceCard.waitFor({ state: 'visible' });
@@ -236,13 +242,13 @@ try {
       has: page.locator('h2', { hasText: 'المفكر' }),
     }).first();
     const mobileQuantSummary = mobileQuant.locator('summary');
-    const mobileQuantYBefore = await getDocumentY(mobileQuantSummary);
+    const mobileQuantYBefore = await getGridOffsetY(mobileQuantSummary);
     await mobileQuantSummary.click();
     await page.getByRole('heading', { name: 'المفكر', exact: true }).waitFor({ state: 'visible' });
-    const mobileQuantYAfter = await getDocumentY(mobileQuantSummary);
+    const mobileQuantYAfter = await getGridOffsetY(mobileQuantSummary);
     assert.ok(
       mobileQuantYBefore !== undefined && mobileQuantYAfter !== undefined && Math.abs(mobileQuantYAfter - mobileQuantYBefore) < 1,
-      'Quantitative training must expand in place on mobile.',
+      `Quantitative training must expand in place on mobile (${mobileQuantYBefore} -> ${mobileQuantYAfter}).`,
     );
     assert.deepEqual(phoneErrors, [], 'Direct Qiyas navigation on mobile must not produce uncaught browser errors.');
     await context.close();
