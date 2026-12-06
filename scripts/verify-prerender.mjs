@@ -92,7 +92,7 @@ for (const page of pages) {
         assert.ok(qiyasGuide.content.includes(term), 'Qiyas study guide is missing: ' + term);
       }
 
-      const foundationDisclosure = findDetailsBySummary(html, 'التأسيس');
+      const foundationDisclosure = findDetailsBySummary(html, 'إضافة مصدر التأسيس');
       assert.ok(foundationDisclosure, 'Qiyas initial HTML must contain the foundation disclosure.');
       assert.doesNotMatch(foundationDisclosure.attributes, /(?:^|\s)open(?:\s|=|$)/i, 'Foundation sources must remain collapsed initially.');
 
