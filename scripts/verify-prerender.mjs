@@ -82,8 +82,9 @@ for (const page of pages) {
   assert.ok(html.includes('<h1'), 'Missing H1: ' + page.path);
   if (page.indexable) {
     if (page.path === '/qiyas') {
-      assert.ok(html.includes('قسم القدرات'), 'Qiyas visible H1 must remain unchanged');
-      assert.ok(!html.includes('جدول مذاكرة القدرات'), 'Qiyas visible H1 must not be rewritten');
+      const qiyasH1 = html.match(/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>/i)?.[1]?.replace(/<[^>]*>/g, '').trim() ?? '';
+      assert.equal(qiyasH1, 'قسم القدرات', 'Qiyas visible H1 must remain unchanged');
+      assert.match(html, /<title>جدول مذاكرة القدرات في السعودية \\| منظومة المذاكرة<\\/title>/, 'Qiyas SEO title must reflect the Saudi target market');
 
       const qiyasGuide = findDetailsBySummary(html, 'دليل اختيار المصادر وإعداد خطة القدرات');
       assert.ok(qiyasGuide, 'Qiyas initial HTML must contain the expandable study guide.');
@@ -115,8 +116,9 @@ for (const page of pages) {
       );
     }
     if (page.path === '/tahsili') {
-      assert.ok(html.includes('قسم التحصيلي'), 'Tahsili visible H1 must remain unchanged');
-      assert.ok(!html.includes('جدول مذاكرة التحصيلي'), 'Tahsili visible H1 must not be rewritten');
+      const tahsiliH1 = html.match(/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>/i)?.[1]?.replace(/<[^>]*>/g, '').trim() ?? '';
+      assert.equal(tahsiliH1, 'قسم التحصيلي', 'Tahsili visible H1 must remain unchanged');
+      assert.match(html, /<title>جدول مذاكرة التحصيلي العلمي في السعودية \\| منظومة المذاكرة<\\/title>/, 'Tahsili SEO title must reflect the Saudi scientific-track audience');
 
       const tahsiliGuide = findDetailsBySummary(html, 'دليل اختيار المصادر وإعداد الخطة');
       assert.ok(tahsiliGuide, 'Tahsili initial HTML must contain the expandable study guide.');
