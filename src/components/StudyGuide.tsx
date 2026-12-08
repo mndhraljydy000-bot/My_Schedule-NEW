@@ -141,6 +141,22 @@ export default function StudyGuide({ type }: StudyGuideProps) {
           </>
         )}
 
+        <div className="rounded-xl border border-sky-400/20 bg-sky-400/[0.045] p-3.5 text-right">
+          <p className="text-xs leading-6 text-ink-200">
+            {isQiyas
+              ? 'هذه أداة مستقلة لطلاب وطالبات المملكة العربية السعودية لتنظيم الاستعداد لاختبار القدرات العامة الذي يقدمه مركز قياس التابع لهيئة تقويم التعليم والتدريب. لا توفر المنظومة التسجيل للاختبار أو إصدار نتائجه.'
+              : 'هذه الصفحة مخصصة لطلاب وطالبات المملكة العربية السعودية الذين ينظمون مذاكرتهم لاختبار التحصيل الدراسي للتخصصات العلمية، وتشمل الرياضيات والفيزياء والكيمياء والأحياء. المنظومة أداة مستقلة ولا توفر التسجيل للاختبار أو إصدار نتائجه.'}
+          </p>
+          <a
+            href="https://etec.gov.sa/ar/centers/qiy/p?id=4aea1743-5b9c-4833-bda8-5430b00dd2fa"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-block text-xs font-bold text-sky-200 underline decoration-sky-400/40 underline-offset-4 hover:text-white"
+          >
+            معلومات الاختبارات لدى هيئة تقويم التعليم والتدريب
+          </a>
+        </div>
+
         <p className={`pt-1 text-center text-xs font-semibold ${isQiyas ? 'text-gold-200' : 'text-sky-200'}`}>
           {isQiyas
             ? 'اختر مصادرك بعناية، وأدخل بياناتك، ودع المنظومة ترتب لك طريق المذاكرة.'
