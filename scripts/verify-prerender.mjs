@@ -163,6 +163,10 @@ const home = readFileSync(join(dist, 'index.html'), 'utf8');
 assert.ok(home.includes('href="/qiyas"'), 'Home navigation is missing the Qiyas link');
 assert.ok(home.includes('href="/tahsili"'), 'Home navigation is missing the Tahsili link');
 
+const homeMain = home.match(/<main\\b[^>]*>([\\s\\S]*?)<\\/main>/i)?.[1] ?? '';
+assert.ok(homeMain.includes('href="/qiyas"'), 'Home main content must contain a contextual Qiyas link');
+assert.ok(homeMain.includes('href="/tahsili"'), 'Home main content must contain a contextual Tahsili link');
+
 // Confirm the existing navigation anchors remain present in the prerendered home page.
 
 const llms = readFileSync(join(dist, 'llms.txt'), 'utf8');
