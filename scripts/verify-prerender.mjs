@@ -163,7 +163,8 @@ const home = readFileSync(join(dist, 'index.html'), 'utf8');
 assert.ok(home.includes('href="/qiyas"'), 'Home navigation is missing the Qiyas link');
 assert.ok(home.includes('href="/tahsili"'), 'Home navigation is missing the Tahsili link');
 
-const homeMainStart = home.indexOf('<main');
+const homeRootStart = home.indexOf('<div id="root">');
+const homeMainStart = home.indexOf('<main', homeRootStart);
 const homeMainEnd = home.indexOf('</main>', homeMainStart);
 assert.ok(homeMainStart >= 0 && homeMainEnd > homeMainStart, 'Home prerender must contain its main content');
 const homeMain = home.slice(homeMainStart, homeMainEnd);
