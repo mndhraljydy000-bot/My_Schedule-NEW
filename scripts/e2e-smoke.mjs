@@ -405,7 +405,7 @@ try {
     const { context, page } = await createTestPage({ width: 390, height: 844 });
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'القائمة' }).click();
-    await page.getByRole('navigation').getByRole('link', { name: 'القدرات', exact: true }).click();
+    await page.locator('header a[href="/qiyas"]:visible').last().click();
     await waitForRoute(page, '/qiyas');
     await page.getByRole('heading', { name: 'قسم القدرات' }).waitFor();
     await context.close();
