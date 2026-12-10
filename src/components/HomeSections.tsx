@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { CalendarDays, Flame, Layers, Sparkles, Target } from 'lucide-react';
 
 interface HeroSectionProps {
@@ -60,7 +61,14 @@ export function StepsSection() {
           {steps.map((s, i) => (
             <div key={i} className="card animate-fade-up p-6 text-center" style={{ animationDelay: `${i * 100}ms` }}>
               <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-gold-300 to-gold-600 font-display text-2xl font-black text-ink-950 shadow-glow-gold">{s.num}</div>
-              <h3 className="mb-1 font-bold text-white">{s.title}</h3><p className="text-xs text-ink-300">{s.desc}</p>
+              <h3 className="mb-1 font-bold text-white">{s.title}</h3>
+              <p className="text-xs text-ink-300">
+                {i === 0 ? (
+                  <>
+                    <Link to="/qiyas">القدرات</Link> أو <Link to="/tahsili">التحصيلي</Link>
+                  </>
+                ) : s.desc}
+              </p>
             </div>))}
         </div>
       </div>
