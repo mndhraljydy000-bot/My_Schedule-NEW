@@ -163,7 +163,13 @@ const home = readFileSync(join(dist, 'index.html'), 'utf8');
 assert.ok(home.includes('href="/qiyas"'), 'Home navigation is missing the Qiyas link');
 assert.ok(home.includes('href="/tahsili"'), 'Home navigation is missing the Tahsili link');
 
-const homeMain = home.match(/<main\\b[^>]*>([\\s\\S]*?)<\\/main>/i)?.[1] ?? '';
+const homeMainStart = home.indexOf('<main');
+const homeMainEnd = home.indexOf('</main>', homeMainStart);
+assert.ok(homeMainStart >= 0 && homeMainEnd > homeMainStart, 'Home prerender must contain its main content');
+const homeMain = home.slice(homeMainStart, homeMainEnd);
+assert.ok(homeMain.includes('href="/qiyas"'), 'Home main content must contain a contextual Qiyas link');
+assert.ok(homeMain.includes('href="/tahsili"'), 'Home main content must contain a contextual Tahsili link');
+
 assert.ok(homeMain.includes('href="/qiyas"'), 'Home main content must contain a contextual Qiyas link');
 assert.ok(homeMain.includes('href="/tahsili"'), 'Home main content must contain a contextual Tahsili link');
 
