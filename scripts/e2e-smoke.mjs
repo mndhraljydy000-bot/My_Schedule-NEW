@@ -265,7 +265,7 @@ try {
     page.on('pageerror', (error) => pageErrors.push(error.message));
 
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('link', { name: 'القدرات', exact: true }).click();
+    await page.getByRole('main').getByRole('link', { name: 'القدرات', exact: true }).click();
     await waitForRoute(page, '/qiyas');
     await page.getByRole('heading', { name: 'قسم القدرات' }).waitFor();
 
@@ -366,7 +366,7 @@ try {
     page.on('pageerror', (error) => pageErrors.push(error.message));
 
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('link', { name: 'التحصيلي', exact: true }).click();
+    await page.getByRole('main').getByRole('link', { name: 'التحصيلي', exact: true }).click();
     await waitForRoute(page, '/tahsili');
     await page.getByRole('heading', { name: 'قسم التحصيلي' }).waitFor();
 
@@ -405,7 +405,7 @@ try {
     const { context, page } = await createTestPage({ width: 390, height: 844 });
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'القائمة' }).click();
-    await page.getByRole('link', { name: 'القدرات', exact: true }).click();
+    await page.getByRole('link', { name: 'القدرات', exact: true }).last().click();
     await waitForRoute(page, '/qiyas');
     await page.getByRole('heading', { name: 'قسم القدرات' }).waitFor();
     await context.close();
