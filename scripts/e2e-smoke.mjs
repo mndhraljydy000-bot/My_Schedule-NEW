@@ -265,7 +265,7 @@ try {
     page.on('pageerror', (error) => pageErrors.push(error.message));
 
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('link', { name: 'القدرات', exact: true }).click();
+    await page.getByRole('main').getByRole('link', { name: 'القدرات', exact: true }).click();
     await waitForRoute(page, '/qiyas');
     await page.getByRole('heading', { name: 'قسم القدرات' }).waitFor();
 
