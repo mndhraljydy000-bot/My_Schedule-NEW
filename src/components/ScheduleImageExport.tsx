@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Image as ImageIcon, X, CheckCircle2, LoaderCircle } from 'lucide-react';
+import { Download, Image as ImageIcon, X, Loader2 } from 'lucide-react';
 import type { Schedule } from '../data/sources';
 import { ARABIC_DAYS } from '../data/sources';
 import { formatArabicDate } from '../utils/scheduler';
@@ -41,7 +41,7 @@ function drawSchedule(schedule: Schedule, progress: number, completedTasks: numb
     const gap = 18;
     const cardWidth = 276;
     const maxTasks = Math.max(1, ...days.map((day) => day.tasks.length));
-    const cardHeight = Math.max(188, 142 + Math.min(maxTasks, 7) * 34);
+    const cardHeight = Math.max(188, 120 + Math.min(maxTasks, 7) * 44);
     const rows = Math.ceil(days.length / columns);
     const headerHeight = 250;
     const footerHeight = 100;
@@ -235,7 +235,7 @@ export default function ScheduleImageExport({ schedule, progress, completedTasks
   return (
     <>
       <button onClick={prepareImage} disabled={busy} className="btn-gold w-full sm:w-auto">
-        {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
         {busy ? 'جارٍ تجهيز الصورة...' : 'تنزيل الجدول كصورة'}
       </button>
       {error && <p role="alert" className="w-full text-center text-xs text-red-400">{error}</p>}
