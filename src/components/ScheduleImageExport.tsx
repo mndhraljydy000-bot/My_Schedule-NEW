@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Image as ImageIcon, X, Loader2, Users, Send } from 'lucide-react';
+import { Download, Image as ImageIcon, X, Loader2 } from 'lucide-react';
 import type { Schedule } from '../data/sources';
 import { ARABIC_DAYS } from '../data/sources';
 import { formatArabicDate } from '../utils/scheduler';
