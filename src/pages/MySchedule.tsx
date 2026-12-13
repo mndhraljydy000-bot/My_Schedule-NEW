@@ -9,6 +9,7 @@ import {
 import PomodoroTimer from '../components/PomodoroTimer';
 import DeleteConfirmDialog from '../components/DeleteConfirmDialog';
 import TelegramGate from '../components/TelegramGate';
+import ScheduleImageExport from '../components/ScheduleImageExport';
 import {
   CalendarDays, CheckCircle2, Circle, PlayCircle, FileText,
   Sparkles, Trash2, Layers, TrendingUp, ChevronRight, ChevronLeft,
@@ -228,6 +229,12 @@ export default function MySchedule() {
         </div>
 
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <ScheduleImageExport
+            schedule={schedule}
+            progress={progress}
+            completedTasks={completedTasks}
+            totalTasks={totalTasks}
+          />
           <button onClick={() => { setPostponeDays(1); setPostponeDone(false); setShowPostpone(true); }} className="btn-ghost w-full sm:w-auto"><CalendarClock className="h-4 w-4 text-sky-400" />تأجيل المهام</button>
           <button onClick={() => setPage('notes')} className="btn-ghost w-full sm:w-auto"><NotebookPen className="h-4 w-4 text-gold-300" />المذكرة</button>
         </div>
