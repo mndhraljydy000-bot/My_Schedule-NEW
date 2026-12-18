@@ -143,18 +143,36 @@ function drawFlame(ctx: CanvasRenderingContext2D, x: number, y: number, scale: n
 function drawThemeDecorations(ctx: CanvasRenderingContext2D, design: DesignKey, palette: typeof PALETTES[DesignKey]) {
   ctx.save();
   if (design === 'rose') {
-    ctx.globalAlpha = 0.18;
-    drawFlower(ctx, 145, 105, 52, palette.accent);
-    drawFlower(ctx, 1480, 160, 40, palette.accent);
-    drawFlower(ctx, 1530, 55, 22, palette.accent);
+    // Botanical frame: a visible floral identity, not just a pink color wash.
+    ctx.globalAlpha = 0.24;
+    const flowers = [
+      [92, 78, 42], [176, 154, 24], [1708, 76, 38], [1625, 158, 25],
+      [82, 420, 20], [1718, 430, 22],
+    ];
+    flowers.forEach(([x, y, r]) => drawFlower(ctx, x, y, r, palette.accent));
+    ctx.globalAlpha = 0.16;
     ctx.strokeStyle = palette.accent;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(75, 185);
-    ctx.quadraticCurveTo(145, 145, 188, 205);
-    ctx.moveTo(1410, 205);
-    ctx.quadraticCurveTo(1480, 145, 1550, 195);
+    ctx.moveTo(34, 205);
+    ctx.bezierCurveTo(110, 145, 150, 245, 220, 190);
+    ctx.moveTo(1765, 205);
+    ctx.bezierCurveTo(1690, 145, 1650, 245, 1580, 190);
+    ctx.moveTo(42, 470);
+    ctx.quadraticCurveTo(115, 420, 175, 470);
+    ctx.moveTo(1758, 470);
+    ctx.quadraticCurveTo(1685, 420, 1625, 470);
     ctx.stroke();
+    ctx.globalAlpha = 0.13;
+    for (let i = 0; i < 34; i++) {
+      const x = 35 + ((i * 149) % 1730);
+      const y = 28 + ((i * 83) % 500);
+      ctx.fillStyle = i % 2 ? '#e66b9e' : '#f1a9c5';
+      ctx.beginPath();
+      ctx.arc(x, y, 2 + (i % 3), 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else if (design === 'fire') {
     const glow = ctx.createRadialGradient(180, 80, 5, 180, 80, 260);
     glow.addColorStop(0, 'rgba(255,113,56,0.28)');
@@ -321,10 +339,22 @@ function drawSchedule(
       ctx.fill();
       ctx.restore();
 
+      // Double frame and a slim accent rail make each day read as a designed card.
       ctx.strokeStyle = palette.divider;
       ctx.lineWidth = 2;
       roundedRect(ctx, x, y, cardWidth, h, 24);
       ctx.stroke();
+      if (design === 'rose') {
+        ctx.strokeStyle = palette.accent;
+        ctx.globalAlpha = 0.32;
+        ctx.lineWidth = 3;
+        roundedRect(ctx, x + 7, y + 7, cardWidth - 14, h - 14, 19);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = palette.accent;
+        roundedRect(ctx, x + 18, y + 94, 5, Math.max(42, h - 132), 3);
+        ctx.fill();
+      }
 
       const head = ctx.createLinearGradient(x, y, x + cardWidth, y + 76);
       head.addColorStop(0, palette.cardHeader);
@@ -356,6 +386,7 @@ function drawSchedule(
 
       const count = day.tasks.length;
       const done = day.tasks.filter((task) => task.done).length;
+      // Keep the daily completion summary prominent in every card.
       ctx.textAlign = 'left';
       ctx.fillStyle = palette.accentSoft;
       roundedRect(ctx, x + 24, y + 98, 112, 29, 14);
@@ -434,6 +465,21 @@ function drawSchedule(
       ctx.fillStyle = palette.title;
       ctx.font = '900 58px Tajawal, Arial, sans-serif';
       ctx.fillText('جدول المذاكرة الذكي', width / 2, 82);
+      // Ornamental title divider and small floral marks frame the heading.
+      ctx.strokeStyle = palette.accent;
+      ctx.globalAlpha = design === 'rose' ? 0.65 : 0.35;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(width / 2 - 300, 105);
+      ctx.lineTo(width / 2 - 205, 105);
+      ctx.moveTo(width / 2 + 205, 105);
+      ctx.lineTo(width / 2 + 300, 105);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      if (design === 'rose') {
+        drawFlower(ctx, width / 2 - 320, 104, 12, palette.accent);
+        drawFlower(ctx, width / 2 + 320, 104, 12, palette.accent);
+      }
       ctx.fillStyle = palette.muted;
       ctx.font = '700 25px Tajawal, Arial, sans-serif';
       const firstDay = days[0];
@@ -482,6 +528,10 @@ function drawSchedule(
       ctx.fillStyle = palette.title;
       ctx.font = '800 19px Tajawal, Arial, sans-serif';
       ctx.fillText('الفترة ' + pageNumber + ' من ' + pageCount, width - margin - 150, panelY + 76);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = palette.muted;
+      ctx.font = '600 14px Tajawal, Arial, sans-serif';
+      ctx.fillText('كل يوم خطوة أقرب لهدفك', width / 2, panelY + 91);
 
       // Balanced three-column day cards
       let y = headerHeight + top;
