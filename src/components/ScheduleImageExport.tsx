@@ -291,7 +291,7 @@ function drawSchedule(
       const contentHeight = day.isRestDay || !day.tasks.length
         ? 76
         : taskLines.reduce((sum, lines) => sum + lines.length * taskLine + 12, 0);
-      return { taskLines, height: Math.max(205, 112 + contentHeight + 34) };
+      return { taskLines, height: Math.max(220, 205 + contentHeight) };
     });
     const rowHeights = Array.from({ length: Math.ceil(days.length / columns) }, (_, row) =>
       Math.max(220, ...measured.slice(row * columns, row * columns + columns).map((item) => item.height))
@@ -529,26 +529,10 @@ function drawSchedule(
       }
     };
 
-    const logo = new Image();
-    let drawn = false;
-    const drawWhenReady = () => {
-      if (drawn) return;
-      drawn = true;
-      if (logo.naturalWidth > 0) {
-        ctx.save();
-        ctx.globalAlpha = 0.9;
-        ctx.drawImage(logo, width / 2 - 34, 145, 68, 68);
-        ctx.restore();
-      }
-      drawAll();
-    };
-    logo.onload = drawWhenReady;
-    logo.onerror = drawWhenReady;
-    logo.src = '/pwa-512x512.png';
-    if (logo.complete) drawWhenReady();
-
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(drawWhenReady).catch(drawWhenReady);
+      document.fonts.ready.then(drawAll).catch(drawAll);
+    } else {
+      drawAll();
     }
   });
 }
