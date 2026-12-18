@@ -860,12 +860,14 @@ function drawSchedulePortrait(days: Schedule['days'], progress: number, complete
       font: string,
       color: string,
       align: CanvasTextAlign = 'center',
+      maxWidth?: number,
     ) => {
       ctx.direction = 'rtl';
       ctx.textAlign = align;
       ctx.font = font;
       ctx.fillStyle = color;
-      ctx.fillText(value, x, y);
+      if (maxWidth) ctx.fillText(value, x, y, maxWidth);
+      else ctx.fillText(value, x, y);
     };
 
     // Portrait poster background and frame.
@@ -994,7 +996,7 @@ function drawSchedulePortrait(days: Schedule['days'], progress: number, complete
           const label = formatTaskSummary([task]);
           const fontSize = taskRowHeight <= 24 ? 13 : taskRowHeight <= 28 ? 14 : 16;
           drawRtl(label, boxX - 13, rowY + taskRowHeight / 2 + fontSize * 0.34,
-            '700 ' + fontSize + 'px Tajawal, Arial, sans-serif', task.done ? p.muted : p.body, 'right');
+            '700 ' + fontSize + 'px Tajawal, Arial, sans-serif', task.done ? p.muted : p.body, 'right', boxX - cardX - 30);
         });
       } else {
         const label = day.isRestDay ? 'يوم راحة واستعادة نشاط' : day.isReviewDay ? '📖 مراجعة' : 'لا توجد مهام';
