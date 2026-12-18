@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Download, Image as ImageIcon, X, Loader2, Share2, Palette, CalendarDays } from 'lucide-react';
-import type { Schedule } from '../data/sources';
+import type { Schedule, ScheduleTask } from '../data/sources';
 import { ARABIC_DAYS } from '../data/sources';
 import { qrcodegen } from '../utils/qrcodegen';
 
@@ -100,6 +100,69 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
   }
   if (line) lines.push(line);
   return lines.length ? lines : [''];
+}
+
+
+function formatTaskSummary(tasks: ScheduleTask[]): string {
+  type SummaryGroup = {
+    key: string;
+    type: 'video' | 'test' | 'review';
+    sourceName: string;
+    numbers: number[];
+  };
+
+  const groups: SummaryGroup[] = [];
+
+  for (const task of tasks) {
+    if (task.type === 'review') {
+      if (!groups.some((group) => group.type === 'review')) {
+        groups.push({ key: 'review', type: 'review', sourceName: '', numbers: [] });
+      }
+      continue;
+    }
+
+    const numberMatch = task.label.match(/(\\d+)\\s*$/);
+    const number = numberMatch ? Number(numberMatch[1]) : null;
+    let sourceName = task.label.replace(/\\s*\\d+\\s*$/, '').trim();
+
+    // Remove task-type words and the Qiyas phase label from the image only.
+    sourceName = sourceName.replace(/^(?:فيديو|اختبار)\\s+/, '');
+    sourceName = sourceName.replace(/\\s*[-–]\\s*(?:فيديو|اختبار)\\s*$/, '');
+    sourceName = sourceName.replace(/^(?:التأسيس|التدريب|تأسيس|تدريب)\\s+/, '').trim();
+
+    const key = task.type + ':' + task.sourceId;
+    let group = groups.find((item) => item.key === key);
+    if (!group) {
+      group = { key, type: task.type, sourceName, numbers: [] };
+      groups.push(group);
+    }
+    if (number !== null && Number.isFinite(number) && !group.numbers.includes(number)) {
+      group.numbers.push(number);
+    }
+  }
+
+  const formatRanges = (values: number[]) => {
+    const sorted = [...values].sort((a, b) => a - b);
+    const ranges: string[] = [];
+    for (let index = 0; index < sorted.length;) {
+      const start = sorted[index];
+      let end = start;
+      while (index + 1 < sorted.length && sorted[index + 1] === end + 1) {
+        index++;
+        end = sorted[index];
+      }
+      ranges.push(start === end ? String(start) : start + '–' + end);
+      index++;
+    }
+    return ranges.join('، ');
+  };
+
+  return groups.map((group) => {
+    if (group.type === 'review') return '📖 مراجعة';
+    const icon = group.type === 'video' ? '🎬' : '📝';
+    const numberText = formatRanges(group.numbers);
+    return [icon, group.sourceName, numberText].filter(Boolean).join(' ');
+  }).join(' | ');
 }
 
 function drawFlower(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string) {
@@ -264,8 +327,8 @@ function drawSchedule(
       const taskText = day.isRestDay
         ? 'يوم راحة واستعادة نشاط'
         : day.tasks.length
-          ? day.tasks.map((task) => task.label).join('  •  ')
-          : (day.phase || (day.isReviewDay ? 'مراجعة شاملة' : 'لا توجد مهام'));
+          ? formatTaskSummary(day.tasks)
+          : (day.isReviewDay ? '📖 مراجعة' : 'لا توجد مهام');
       ctx.font = '600 ' + taskFont + 'px Tajawal, Arial, sans-serif';
       const lines = wrapText(ctx, taskText, 470);
       const visibleLines = Math.min(3, lines.length);
