@@ -822,12 +822,48 @@ function drawSchedule(
     }
   });
 }
+
+function drawSchedulePortrait(days: Schedule['days'], progress: number, completedTasks: number, totalTasks: number, design: DesignKey): Promise<string> {
+ return new Promise((resolve,reject)=>{
+  const p=PALETTES[design], c=document.createElement('canvas'), x=c.getContext('2d');
+  if(!x) return reject(new Error('تعذر تجهيز الصورة'));
+  const W=1080,H=1920,m=42,g=7,top=250,foot=276,bottom=H-foot-14,rh=Math.floor((bottom-top-g*(days.length-1))/Math.max(1,days.length));
+  c.width=W;c.height=H;
+  const box=(a:number,b:number,w:number,h:number,r:number)=>{x.beginPath();x.roundRect(a,b,w,h,r);};
+  const rtl=(v:string,a:number,b:number,f:string,col:string,align:CanvasTextAlign='center')=>{x.direction='rtl';x.textAlign=align;x.font=f;x.fillStyle=col;x.fillText(v,a,b);};
+  x.fillStyle=p.background;x.fillRect(0,0,W,H);const grad=x.createLinearGradient(0,0,W,H);grad.addColorStop(0,p.background);grad.addColorStop(1,p.accentSoft);x.globalAlpha=.7;x.fillStyle=grad;x.fillRect(0,0,W,H);x.globalAlpha=1;
+  x.strokeStyle=p.divider;x.lineWidth=4;box(14,14,W-28,H-28,30);x.stroke();
+  if(design==='rose'){x.globalAlpha=.7;drawFlower(x,65,65,28,p.accent);drawFlower(x,W-65,65,28,p.accent);drawFlower(x,65,H-65,24,p.accent);drawFlower(x,W-65,H-65,24,p.accent);x.globalAlpha=1;}
+  x.fillStyle=p.card;box(38,34,W-76,200,28);x.fill();x.strokeStyle=p.divider;x.lineWidth=2;box(38,34,W-76,200,28);x.stroke();
+  rtl('جدول المذاكرة',W/2,94,'900 48px Tajawal,Arial,sans-serif',p.title);rtl('منظومة المذاكرة',W/2,132,'700 23px Tajawal,Arial,sans-serif',p.muted);
+  x.beginPath();x.arc(164,182,34,0,Math.PI*2);x.strokeStyle=p.progressTrack;x.lineWidth=9;x.stroke();x.beginPath();x.arc(164,182,34,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,Math.min(100,progress))/100);x.strokeStyle=p.accent;x.lineCap='round';x.stroke();
+  rtl(Math.round(progress)+'%',164,189,'900 18px Tajawal,Arial,sans-serif',p.title);rtl('نسبة الإنجاز',280,174,'800 22px Tajawal,Arial,sans-serif',p.title,'right');rtl(completedTasks+' من '+totalTasks+' مهمة مكتملة',280,204,'600 16px Tajawal,Arial,sans-serif',p.muted,'right');
+  rtl('الأيام '+((days[0]?.dayIndex??0)+1)+' – '+((days[days.length-1]?.dayIndex??0)+1),W-100,190,'800 18px Tajawal,Arial,sans-serif',p.accent);
+  const ord=['','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر'];
+  days.forEach((d,i)=>{
+   const y=top+i*(rh+g),n=d.tasks.length,done=d.tasks.filter(t=>t.done).length,complete=d.done||(n>0&&done===n),tagW=150,tagX=W-m-tagW-8;
+   x.fillStyle=p.card;box(m,y,W-2*m,rh,15);x.fill();x.strokeStyle=p.divider;x.lineWidth=1.5;box(m,y,W-2*m,rh,15);x.stroke();
+   x.fillStyle=complete?p.accentSoft:p.cardHeader;box(tagX,y+6,tagW,rh-12,11);x.fill();rtl('اليوم '+(ord[d.dayIndex+1]||(d.dayIndex+1)),tagX+tagW/2,y+rh/2+6,'800 17px Tajawal,Arial,sans-serif',p.title);
+   const date=new Date(d.date+'T12:00:00');rtl(ARABIC_DAYS[date.getDay()],m+57,y+rh/2-2,'800 15px Tajawal,Arial,sans-serif',p.title);
+   x.direction='ltr';x.textAlign='center';x.font='600 11px Tajawal,Arial,sans-serif';x.fillStyle=p.muted;x.fillText(d.date.replace(/-/g,'/'),m+57,y+rh/2+16);
+   const summary=d.isRestDay?'يوم راحة واستعادة نشاط':n?formatTaskSummary(d.tasks):d.isReviewDay?'📖 مراجعة':'لا توجد مهام',tx=m+120,tw=W-2*m-120-tagW-24;
+   x.font='700 16px Tajawal,Arial,sans-serif';const lines=wrapText(x,summary,tw).slice(0,2);x.direction='rtl';x.textAlign='center';x.fillStyle=d.isRestDay?p.muted:p.body;const base=y+rh/2+(lines.length===2?-3:5);lines.forEach((line,j)=>x.fillText(line,tx+tw/2,base+j*19,tw));
+   if(complete){x.beginPath();x.arc(tagX-13,y+rh/2,9,0,Math.PI*2);x.fillStyle=p.accent;x.fill();}else if(n&&done)rtl(done+'/'+n,tagX-13,y+rh/2+4,'700 10px Tajawal,Arial,sans-serif',p.accent);
+  });
+  const fy=H-foot;x.fillStyle=p.footer;x.fillRect(0,fy,W,foot);x.fillStyle=p.divider;x.fillRect(0,fy,W,3);
+  const qr=(y:number,url:string,title:string,link:string)=>{const a=78,w=W-156,h=108;x.fillStyle=p.card;box(a,y,w,h,17);x.fill();x.strokeStyle=p.divider;x.lineWidth=2;box(a,y,w,h,17);x.stroke();try{drawQrCode(x,url,a+12,y+8,92);}catch{}rtl(title,a+w-22,y+43,'900 21px Tajawal,Arial,sans-serif',p.title,'right');x.direction='ltr';x.textAlign='right';x.font='600 14px Tajawal,Arial,sans-serif';x.fillStyle=p.muted;x.fillText(link,a+w-22,y+72);};
+  qr(fy+12,SITE_LINK,'موقع منظومة المذاكرة','my-schedule-black.vercel.app');qr(fy+130,GROUP_LINK,'قروب المناقشة','t.me/gadrat_990');rtl('كل يوم تنجز فيه، تقترب من هدفك ♡',W/2,H-14,'700 15px Tajawal,Arial,sans-serif',p.title);
+  try{resolve(c.toDataURL('image/png'));}catch{reject(new Error('تعذر إنشاء ملف الصورة'));}
+ });
+}
+
 export default function ScheduleImageExport({ schedule }: Props) {
   const [open, setOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [design, setDesign] = useState<DesignKey>('rose');
+  const [layout, setLayout] = useState<'landscape' | 'portrait'>('landscape');
   const [pageIndex, setPageIndex] = useState(0);
   const [error, setError] = useState('');
 
@@ -846,7 +882,7 @@ export default function ScheduleImageExport({ schedule }: Props) {
     const dayCompleted = days.filter((day) => day.done).length;
     const pageProgress = total > 0 ? Math.round((completed / total) * 100) : Math.round((dayCompleted / Math.max(1, days.length)) * 100);
     try {
-      const url = await drawSchedule(days, pageProgress, completed, total, design);
+      const url = layout === 'portrait' ? await drawSchedulePortrait(days, pageProgress, completed, total, design) : await drawSchedule(days, pageProgress, completed, total, design);
       setPageIndex(safePageIndex);
       setImageUrl(url);
       setOpen(true);
@@ -863,7 +899,7 @@ export default function ScheduleImageExport({ schedule }: Props) {
     link.href = imageUrl;
     const first = pageDays[0]?.dayIndex + 1 || 1;
     const last = pageDays[pageDays.length - 1]?.dayIndex + 1 || first;
-    link.download = 'جدول-منظومة-المذاكرة-' + first + '-' + last + '.png';
+    link.download = 'جدول-منظومة-المذاكرة-' + (layout === 'portrait' ? 'طولي-' : 'عرضي-') + first + '-' + last + '.png';
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -877,7 +913,7 @@ export default function ScheduleImageExport({ schedule }: Props) {
       const blob = await response.blob();
       const first = pageDays[0]?.dayIndex + 1 || 1;
       const last = pageDays[pageDays.length - 1]?.dayIndex + 1 || first;
-      const file = new File([blob], 'جدول-منظومة-المذاكرة-' + first + '-' + last + '.png', { type: 'image/png' });
+      const file = new File([blob], 'جدول-منظومة-المذاكرة-' + (layout === 'portrait' ? 'طولي-' : 'عرضي-') + first + '-' + last + '.png', { type: 'image/png' });
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({
           files: [file],
@@ -911,6 +947,13 @@ export default function ScheduleImageExport({ schedule }: Props) {
             </div>
 
             <div className="space-y-4 border-b border-ink-700 bg-ink-850/70 p-3">
+              <div>
+                <div className="mb-2 flex items-center gap-2 text-xs font-bold text-ink-200"><ImageIcon className="h-4 w-4 text-gold-300" />اتجاه الصورة</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={() => setLayout('landscape')} aria-pressed={layout === 'landscape'} className={'rounded-xl border px-3 py-3 text-sm font-bold transition-all ' + (layout === 'landscape' ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}>عرضي</button>
+                  <button type="button" onClick={() => setLayout('portrait')} aria-pressed={layout === 'portrait'} className={'rounded-xl border px-3 py-3 text-sm font-bold transition-all ' + (layout === 'portrait' ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}>طولي 9:16</button>
+                </div>
+              </div>
               <div>
                 <div className="mb-2 flex items-center gap-2 text-xs font-bold text-ink-200"><CalendarDays className="h-4 w-4 text-gold-300" />قسّم الجدول إلى فترات من 15 يومًا</div>
                 <div className="flex flex-wrap gap-2">
@@ -957,7 +1000,7 @@ export default function ScheduleImageExport({ schedule }: Props) {
             </div>
 
             <div className="min-h-0 flex-1 overflow-auto bg-ink-950 p-3">
-              {imageUrl ? <img src={imageUrl} alt={'معاينة جدول المذاكرة للفترة ' + (pageIndex + 1) + ' من ' + pageCount} className="mx-auto h-auto w-full rounded-lg" /> : null}
+              {imageUrl ? <img src={imageUrl} alt={'معاينة جدول المذاكرة للفترة ' + (pageIndex + 1) + ' من ' + pageCount} className={'mx-auto h-auto rounded-lg ' + (layout === 'portrait' ? 'w-auto max-w-full max-h-[70vh]' : 'w-full')} /> : null}
             </div>
             <div className="border-t border-ink-700 px-4 py-3 text-center text-xs leading-6 text-ink-400">
               كل صورة تحتوي على 15 يومًا كحد أقصى، مع رابط وQR للموقع ورابط وQR لقروب المناقشة فقط.
