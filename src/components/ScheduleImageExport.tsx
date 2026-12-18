@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Image as ImageIcon, X, Loader2, Share2, Palette } from 'lucide-react';
+import { Download, Image as ImageIcon, X, Loader2, Share2, Palette, CalendarDays } from 'lucide-react';
 import type { Schedule } from '../data/sources';
 import { ARABIC_DAYS } from '../data/sources';
 import { formatArabicDate } from '../utils/scheduler';
@@ -12,12 +12,18 @@ interface Props {
   totalTasks: number;
 }
 
-type DesignKey = 'ice' | 'midnight' | 'paper';
+type DesignKey = 'rose' | 'fire' | 'midnight' | 'ice' | 'paper';
 
-const DESIGNS: { id: DesignKey; label: string; description: string }[] = [
-  { id: 'ice', label: 'الأزرق', description: 'هوية هادئة' },
-  { id: 'midnight', label: 'الليلي', description: 'داكن وأنيق' },
-  { id: 'paper', label: 'الورقي', description: 'مناسب للطباعة' },
+const DAYS_PER_IMAGE = 15;
+const SITE_LINK = 'https://my-schedule-black.vercel.app';
+const GROUP_LINK = 'https://t.me/gadrat_990';
+
+const DESIGNS: { id: DesignKey; label: string; description: string; swatch: string }[] = [
+  { id: 'rose', label: 'وردي مزهر', description: 'ورود وزخارف ناعمة', swatch: '#e66b9e' },
+  { id: 'fire', label: 'ناري', description: 'وهج أحمر وبرتقالي', swatch: '#ff7138' },
+  { id: 'midnight', label: 'ليلي', description: 'داكن وفخم', swatch: '#8d9cff' },
+  { id: 'ice', label: 'أزرق هادئ', description: 'بارد ومنظم', swatch: '#55a9d0' },
+  { id: 'paper', label: 'ورقي', description: 'هادئ ومناسب للطباعة', swatch: '#b68d5f' },
 ];
 
 const PALETTES: Record<DesignKey, {
@@ -35,32 +41,45 @@ const PALETTES: Record<DesignKey, {
   progressTrack: string;
   footer: string;
   divider: string;
+  accent: string;
+  accentSoft: string;
 }> = {
-  ice: {
-    background: '#eaf1f6', card: '#ffffff', cardHeader: '#edf3f7',
-    title: '#163b4b', muted: '#607783', body: '#273e4a',
-    completed: '#39845d', pending: '#b9c7ce', review: '#e7f5ed',
-    rest: '#e7f3fa', progressCard: '#ffffff', progressTrack: '#dce6ec',
-    footer: '#ffffff', divider: '#d5e1e7',
+  rose: {
+    background: '#fff0f5', card: '#fffafd', cardHeader: '#fce4ed',
+    title: '#79284f', muted: '#a45e7e', body: '#55354a',
+    completed: '#318662', pending: '#d8a6bc', review: '#f8e3ed',
+    rest: '#e8f2f6', progressCard: '#fffafd', progressTrack: '#f1d1df',
+    footer: '#fffafd', divider: '#efc4d6', accent: '#d84f8e', accentSoft: '#f8d8e6',
+  },
+  fire: {
+    background: '#241015', card: '#351b20', cardHeader: '#51262b',
+    title: '#fff0df', muted: '#d8ad98', body: '#ffe9da',
+    completed: '#79d5a1', pending: '#92645e', review: '#493027',
+    rest: '#233a46', progressCard: '#351b20', progressTrack: '#68404a',
+    footer: '#30171d', divider: '#75434a', accent: '#ff7138', accentSoft: '#633024',
   },
   midnight: {
-    background: '#101c2a', card: '#17283a', cardHeader: '#22384d',
-    title: '#f2f7fb', muted: '#a9bfce', body: '#edf4f8',
-    completed: '#70d5a0', pending: '#617a8c', review: '#1d3d37',
-    rest: '#1c3b50', progressCard: '#17283a', progressTrack: '#344b5d',
-    footer: '#17283a', divider: '#344b5d',
+    background: '#101827', card: '#19263a', cardHeader: '#263952',
+    title: '#f2f6ff', muted: '#aabbd2', body: '#eaf0fb',
+    completed: '#77d6a4', pending: '#667b99', review: '#203e3b',
+    rest: '#1e3d51', progressCard: '#19263a', progressTrack: '#35465f',
+    footer: '#19263a', divider: '#35465f', accent: '#929cff', accentSoft: '#30365c',
+  },
+  ice: {
+    background: '#eaf3f8', card: '#ffffff', cardHeader: '#e6f1f7',
+    title: '#173e52', muted: '#607d8c', body: '#294654',
+    completed: '#39845d', pending: '#b9cbd4', review: '#e5f4ec',
+    rest: '#e4f2fa', progressCard: '#ffffff', progressTrack: '#d7e5ed',
+    footer: '#ffffff', divider: '#d4e2e9', accent: '#318cb8', accentSoft: '#d8edf7',
   },
   paper: {
     background: '#f4ecdf', card: '#fffdf8', cardHeader: '#eee3d1',
     title: '#45382b', muted: '#837363', body: '#493d32',
     completed: '#3e8b63', pending: '#c4b7a5', review: '#e8efe4',
     rest: '#e6eef2', progressCard: '#fffdf8', progressTrack: '#e4d8c6',
-    footer: '#fffdf8', divider: '#e5dac9',
+    footer: '#fffdf8', divider: '#e5dac9', accent: '#a87943', accentSoft: '#ead9c1',
   },
 };
-
-const CHANNEL_LINK = 'https://t.me/m57mm1';
-const GROUP_LINK = 'https://t.me/gadrat_990';
 
 function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -81,20 +100,109 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
     }
   }
   if (line) lines.push(line);
-  return lines;
+  return lines.length ? lines : [''];
+}
+
+function drawFlower(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = color;
+  for (let i = 0; i < 6; i++) {
+    ctx.save();
+    ctx.rotate((Math.PI * 2 * i) / 6);
+    ctx.beginPath();
+    ctx.ellipse(0, -radius * 0.58, radius * 0.25, radius * 0.53, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.22, 0, Math.PI * 2);
+  ctx.fillStyle = '#f4c56b';
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawFlame(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number, color: string) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-42, -42, -14, -76, -8, -112);
+  ctx.bezierCurveTo(24, -78, 48, -59, 36, -24);
+  ctx.bezierCurveTo(67, -48, 73, -78, 76, -92);
+  ctx.bezierCurveTo(112, -44, 106, 15, 54, 34);
+  ctx.bezierCurveTo(8, 54, -42, 36, -50, 3);
+  ctx.bezierCurveTo(-58, -28, -27, -49, 0, 0);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawThemeDecorations(ctx: CanvasRenderingContext2D, design: DesignKey, palette: typeof PALETTES[DesignKey]) {
+  ctx.save();
+  if (design === 'rose') {
+    ctx.globalAlpha = 0.18;
+    drawFlower(ctx, 145, 105, 52, palette.accent);
+    drawFlower(ctx, 1480, 160, 40, palette.accent);
+    drawFlower(ctx, 1530, 55, 22, palette.accent);
+    ctx.strokeStyle = palette.accent;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(75, 185);
+    ctx.quadraticCurveTo(145, 145, 188, 205);
+    ctx.moveTo(1410, 205);
+    ctx.quadraticCurveTo(1480, 145, 1550, 195);
+    ctx.stroke();
+  } else if (design === 'fire') {
+    const glow = ctx.createRadialGradient(180, 80, 5, 180, 80, 260);
+    glow.addColorStop(0, 'rgba(255,113,56,0.28)');
+    glow.addColorStop(1, 'rgba(255,113,56,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 520, 350);
+    const glow2 = ctx.createRadialGradient(1450, 130, 5, 1450, 130, 300);
+    glow2.addColorStop(0, 'rgba(255,71,48,0.22)');
+    glow2.addColorStop(1, 'rgba(255,71,48,0)');
+    ctx.fillStyle = glow2;
+    ctx.fillRect(1080, 0, 520, 380);
+    ctx.globalAlpha = 0.32;
+    drawFlame(ctx, 130, 190, 0.72, '#ff7138');
+    drawFlame(ctx, 1460, 180, 0.58, '#ff4d38');
+    ctx.globalAlpha = 0.5;
+    for (let i = 0; i < 18; i++) {
+      const px = 70 + ((i * 97) % 1450);
+      const py = 35 + ((i * 53) % 165);
+      ctx.fillStyle = i % 2 ? '#ffb05b' : '#ff6a42';
+      ctx.beginPath();
+      ctx.arc(px, py, 2 + (i % 3), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    ctx.globalAlpha = 0.12;
+    ctx.fillStyle = palette.accent;
+    for (let i = 0; i < 22; i++) {
+      const px = 55 + ((i * 131) % 1490);
+      const py = 30 + ((i * 67) % 185);
+      ctx.beginPath();
+      ctx.arc(px, py, 5 + (i % 4) * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 
 function drawQrCode(ctx: CanvasRenderingContext2D, value: string, x: number, y: number, size: number) {
   const qr = qrcodegen.QrCode.encodeText(value, qrcodegen.QrCode.Ecc.QUARTILE);
   const quietZone = 4;
   const moduleCount = qr.size + quietZone * 2;
-  const moduleSize = Math.max(1, Math.floor(size / moduleCount));
+  const moduleSize = Math.max(2, Math.floor(size / moduleCount));
   const drawnSize = moduleCount * moduleSize;
   const offset = Math.floor((size - drawnSize) / 2);
 
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(x, y, size, size);
-  ctx.fillStyle = '#163b4b';
+  ctx.fillStyle = '#17212b';
   for (let row = 0; row < qr.size; row++) {
     for (let col = 0; col < qr.size; col++) {
       if (qr.getModule(col, row)) {
@@ -109,145 +217,126 @@ function drawQrCode(ctx: CanvasRenderingContext2D, value: string, x: number, y: 
   }
 }
 
+function drawQrCard(
+  ctx: CanvasRenderingContext2D,
+  value: string,
+  x: number,
+  y: number,
+  title: string,
+  urlLabel: string,
+  palette: typeof PALETTES[DesignKey],
+) {
+  const cardWidth = 210;
+  const cardHeight = 222;
+  ctx.fillStyle = palette.card;
+  roundedRect(ctx, x, y, cardWidth, cardHeight, 18);
+  ctx.fill();
+  ctx.strokeStyle = palette.divider;
+  ctx.lineWidth = 2;
+  roundedRect(ctx, x, y, cardWidth, cardHeight, 18);
+  ctx.stroke();
+
+  const qrSize = 142;
+  try {
+    drawQrCode(ctx, value, x + (cardWidth - qrSize) / 2, y + 10, qrSize);
+  } catch {
+    ctx.fillStyle = palette.title;
+    ctx.font = '700 15px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('QR', x + cardWidth / 2, y + 88);
+  }
+
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = palette.title;
+  ctx.font = '800 18px Tajawal, Arial, sans-serif';
+  ctx.fillText(title, x + cardWidth / 2, y + 177);
+  ctx.fillStyle = palette.muted;
+  ctx.font = '600 12px Tajawal, Arial, sans-serif';
+  ctx.fillText(urlLabel, x + cardWidth / 2, y + 202);
+}
+
 function drawSchedule(
   schedule: Schedule,
+  days: Schedule['days'],
   progress: number,
   completedTasks: number,
   totalTasks: number,
   design: DesignKey,
+  pageNumber: number,
+  pageCount: number,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const palette = PALETTES[design];
-    const days = schedule.days;
-    const columns = 5;
-    const margin = 68;
-    const gap = 18;
-    const cardWidth = 276;
-    const maxTasks = Math.max(1, ...days.map((day) => day.tasks.length));
-    const cardHeight = Math.max(190, 112 + maxTasks * 43);
-    const rows = Math.ceil(days.length / columns);
+    const columns = 3;
+    const margin = 64;
+    const gap = 20;
+    const cardWidth = 476;
     const headerHeight = 250;
-    const footerHeight = 220;
+    const footerHeight = 245;
+    const topMargin = 34;
     const canvas = document.createElement('canvas');
-    canvas.width = 1600;
-    canvas.height = headerHeight + margin + rows * cardHeight + Math.max(0, rows - 1) * gap + footerHeight;
     const ctx = canvas.getContext('2d');
     if (!ctx) return reject(new Error('تعذر تجهيز الصورة'));
 
+    ctx.font = '600 18px Tajawal, Arial, sans-serif';
+    const dayContentHeights = days.map((day) => {
+      if (!day.tasks.length) return 62;
+      return day.tasks.reduce((height, task) => {
+        const lines = wrapText(ctx, task.label, cardWidth - 78);
+        return height + Math.max(1, lines.length) * 22 + 9;
+      }, 0);
+    });
+    const cardHeight = Math.max(215, 120 + Math.max(62, ...dayContentHeights));
+    const rows = Math.ceil(days.length / columns);
+    canvas.width = 1600;
+    canvas.height = headerHeight + topMargin + rows * cardHeight + Math.max(0, rows - 1) * gap + footerHeight;
+
     ctx.fillStyle = palette.background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    const drawCards = () => {
-      days.forEach((day, index) => {
-        const col = index % columns;
-        const row = Math.floor(index / columns);
-        const x = 72 + (columns - 1 - col) * (cardWidth + gap);
-        const y = headerHeight + margin + row * (cardHeight + gap);
-        ctx.fillStyle = palette.card;
-        roundedRect(ctx, x, y, cardWidth, cardHeight, 18);
-        ctx.fill();
-
-        ctx.fillStyle = day.isReviewDay ? palette.review : day.isRestDay ? palette.rest : palette.cardHeader;
-        roundedRect(ctx, x + 10, y + 10, cardWidth - 20, 43, 12);
-        ctx.fill();
-
-        ctx.textAlign = 'right';
-        ctx.direction = 'rtl';
-        ctx.fillStyle = palette.title;
-        ctx.font = '800 22px Tajawal, Arial, sans-serif';
-        ctx.fillText('اليوم ' + (day.dayIndex + 1), x + cardWidth - 22, y + 39);
-
-        ctx.textAlign = 'left';
-        ctx.fillStyle = palette.muted;
-        ctx.font = '600 15px Tajawal, Arial, sans-serif';
-        const date = new Date(day.date + 'T12:00:00');
-        ctx.fillText(ARABIC_DAYS[date.getDay()] + ' • ' + day.date, x + 20, y + 39);
-
-        let taskY = y + 82;
-        if (day.isRestDay) {
-          ctx.textAlign = 'center';
-          ctx.fillStyle = palette.muted;
-          ctx.font = '800 22px Tajawal, Arial, sans-serif';
-          ctx.fillText('يوم راحة', x + cardWidth / 2, taskY + 14);
-        } else if (day.tasks.length === 0) {
-          ctx.textAlign = 'center';
-          ctx.fillStyle = palette.muted;
-          ctx.font = '600 17px Tajawal, Arial, sans-serif';
-          ctx.fillText(day.phase || 'لا توجد مهام', x + cardWidth / 2, taskY + 14);
-        } else {
-          day.tasks.forEach((task) => {
-            ctx.textAlign = 'right';
-            ctx.direction = 'rtl';
-            ctx.font = '600 16px Tajawal, Arial, sans-serif';
-            const label = task.label.length > 46 ? task.label.slice(0, 44) + '…' : task.label;
-            const lines = wrapText(ctx, label, cardWidth - 58).slice(0, 2);
-            ctx.beginPath();
-            ctx.arc(x + cardWidth - 25, taskY + 1, 7, 0, Math.PI * 2);
-            ctx.fillStyle = task.done ? palette.completed : palette.pending;
-            ctx.fill();
-            ctx.fillStyle = task.done ? palette.completed : palette.body;
-            lines.forEach((line, lineIndex) => ctx.fillText(line, x + cardWidth - 42, taskY + 7 + lineIndex * 19));
-            taskY += lines.length > 1 ? 39 : 29;
-          });
-        }
-
-        if (day.isReviewDay || day.done) {
-          ctx.textAlign = 'left';
-          ctx.fillStyle = palette.completed;
-          ctx.font = '700 14px Tajawal, Arial, sans-serif';
-          ctx.fillText(day.done ? 'مكتمل ✓' : 'مراجعة', x + 20, y + cardHeight - 14);
-        }
-      });
-
-      drawFooter();
-    };
+    const backgroundGradient = ctx.createLinearGradient(0, 0, 1500, canvas.height);
+    backgroundGradient.addColorStop(0, palette.background);
+    backgroundGradient.addColorStop(1, palette.accentSoft);
+    ctx.globalAlpha = 0.42;
+    ctx.fillStyle = backgroundGradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = 1;
+    drawThemeDecorations(ctx, design, palette);
 
     const drawFooter = () => {
       const footerY = canvas.height - footerHeight;
       ctx.fillStyle = palette.footer;
       ctx.fillRect(0, footerY, canvas.width, footerHeight);
       ctx.fillStyle = palette.divider;
-      ctx.fillRect(0, footerY, canvas.width, 2);
+      ctx.fillRect(0, footerY, canvas.width, 3);
+
+      drawQrCard(ctx, SITE_LINK, 650, footerY + 11, 'الموقع الإلكتروني', 'my-schedule-black.vercel.app', palette);
+      drawQrCard(ctx, GROUP_LINK, 890, footerY + 11, 'قروب المناقشة', 't.me/gadrat_990', palette);
 
       ctx.direction = 'rtl';
       ctx.textAlign = 'right';
       ctx.fillStyle = palette.title;
-      ctx.font = '900 29px Tajawal, Arial, sans-serif';
-      ctx.fillText('منظومة المذاكرة', 1110, footerY + 58);
+      ctx.font = '900 34px Tajawal, Arial, sans-serif';
+      ctx.fillText('منظومة المذاكرة', 1530, footerY + 65);
       ctx.fillStyle = palette.muted;
-      ctx.font = '600 19px Tajawal, Arial, sans-serif';
-      ctx.fillText('خطتك، تقدمك، وإنجازك في مكان واحد', 1110, footerY + 93);
+      ctx.font = '600 20px Tajawal, Arial, sans-serif';
+      ctx.fillText('خطتك، تقدمك، وإنجازك في مكان واحد', 1530, footerY + 103);
       ctx.fillStyle = palette.title;
-      ctx.font = '700 17px Tajawal, Arial, sans-serif';
-      ctx.fillText(completedTasks + ' من ' + totalTasks + ' مهمة مكتملة  •  نسبة الإنجاز ' + progress + '%', 1110, footerY + 132);
+      ctx.font = '800 18px Tajawal, Arial, sans-serif';
+      ctx.fillText('الفترة ' + pageNumber + ' من ' + pageCount, 1530, footerY + 145);
       ctx.fillStyle = palette.muted;
       ctx.font = '600 16px Tajawal, Arial, sans-serif';
-      ctx.fillText('my-schedule-black.vercel.app', 1110, footerY + 166);
+      ctx.fillText(completedTasks + ' من ' + totalTasks + ' مهمة مكتملة  •  ' + progress + '%', 1530, footerY + 178);
+      ctx.fillStyle = palette.accent;
+      roundedRect(ctx, 1225, footerY + 198, 305, 8, 4);
+      ctx.fill();
 
-      const qrSize = 128;
-      const qrY = footerY + 14;
-      try {
-        drawQrCode(ctx, GROUP_LINK, 1210, qrY, qrSize);
-        drawQrCode(ctx, CHANNEL_LINK, 1400, qrY, qrSize);
-      } catch {
-        ctx.direction = 'ltr';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = palette.title;
-        ctx.font = '700 15px Arial, sans-serif';
-        ctx.fillText('t.me/gadrat_990', 1274, qrY + 70);
-        ctx.fillText('t.me/m57mm1', 1464, qrY + 70);
-      }
+      ctx.textAlign = 'left';
+      ctx.direction = 'ltr';
+      ctx.fillStyle = palette.muted;
+      ctx.font = '600 12px Arial, sans-serif';
+      ctx.fillText('my-schedule-black.vercel.app', 70, footerY + 215);
 
-      ctx.direction = 'rtl';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = palette.muted;
-      ctx.font = '700 15px Tajawal, Arial, sans-serif';
-      ctx.fillText('القروب', 1274, footerY + 164);
-      ctx.fillText('القناة', 1464, footerY + 164);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = palette.muted;
-      ctx.font = '500 12px Tajawal, Arial, sans-serif';
-      ctx.fillText('امسح الرمز للانضمام أو المتابعة', 1550, footerY + 197);
       try {
         resolve(canvas.toDataURL('image/png'));
       } catch {
@@ -255,63 +344,159 @@ function drawSchedule(
       }
     };
 
+    const drawCards = () => {
+      days.forEach((day, index) => {
+        const col = index % columns;
+        const row = Math.floor(index / columns);
+        const x = margin + (columns - 1 - col) * (cardWidth + gap);
+        const y = headerHeight + topMargin + row * (cardHeight + gap);
+
+        ctx.save();
+        ctx.shadowColor = design === 'fire' ? 'rgba(0,0,0,0.28)' : 'rgba(45,55,75,0.10)';
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 5;
+        ctx.fillStyle = palette.card;
+        roundedRect(ctx, x, y, cardWidth, cardHeight, 22);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = palette.divider;
+        ctx.lineWidth = 1.5;
+        roundedRect(ctx, x, y, cardWidth, cardHeight, 22);
+        ctx.stroke();
+
+        const headerGradient = ctx.createLinearGradient(x, y, x + cardWidth, y + 55);
+        headerGradient.addColorStop(0, palette.cardHeader);
+        headerGradient.addColorStop(1, palette.accentSoft);
+        ctx.fillStyle = headerGradient;
+        roundedRect(ctx, x + 10, y + 10, cardWidth - 20, 52, 14);
+        ctx.fill();
+
+        ctx.textAlign = 'right';
+        ctx.direction = 'rtl';
+        ctx.fillStyle = palette.title;
+        ctx.font = '900 22px Tajawal, Arial, sans-serif';
+        ctx.fillText('اليوم ' + (day.dayIndex + 1), x + cardWidth - 25, y + 43);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = palette.muted;
+        ctx.font = '600 15px Tajawal, Arial, sans-serif';
+        const date = new Date(day.date + 'T12:00:00');
+        ctx.fillText(ARABIC_DAYS[date.getDay()] + ' • ' + day.date, x + 24, y + 42);
+
+        let taskY = y + 87;
+        if (day.isRestDay) {
+          ctx.textAlign = 'center';
+          ctx.fillStyle = palette.muted;
+          ctx.font = '800 23px Tajawal, Arial, sans-serif';
+          ctx.fillText('يوم راحة', x + cardWidth / 2, taskY + 15);
+        } else if (day.tasks.length === 0) {
+          ctx.textAlign = 'center';
+          ctx.fillStyle = palette.muted;
+          ctx.font = '700 18px Tajawal, Arial, sans-serif';
+          ctx.fillText(day.phase || 'لا توجد مهام', x + cardWidth / 2, taskY + 15);
+        } else {
+          day.tasks.forEach((task) => {
+            ctx.textAlign = 'right';
+            ctx.direction = 'rtl';
+            ctx.font = '600 18px Tajawal, Arial, sans-serif';
+            const lines = wrapText(ctx, task.label, cardWidth - 78);
+            ctx.beginPath();
+            ctx.arc(x + cardWidth - 29, taskY + 2, 8, 0, Math.PI * 2);
+            ctx.fillStyle = task.done ? palette.completed : palette.pending;
+            ctx.fill();
+
+            ctx.fillStyle = task.done ? palette.completed : palette.body;
+            lines.forEach((line, lineIndex) => {
+              ctx.fillText(line, x + cardWidth - 50, taskY + 8 + lineIndex * 22);
+            });
+            taskY += lines.length * 22 + 9;
+          });
+        }
+
+        if (day.isReviewDay || day.done || day.isRestDay) {
+          ctx.textAlign = 'left';
+          ctx.fillStyle = day.done ? palette.completed : palette.accent;
+          ctx.font = '800 14px Tajawal, Arial, sans-serif';
+          const tag = day.done ? 'مكتمل ✓' : day.isReviewDay ? 'يوم مراجعة' : 'راحة';
+          ctx.fillText(tag, x + 24, y + cardHeight - 18);
+        }
+      });
+
+      drawFooter();
+    };
+
     const drawHeader = () => {
+      const firstDay = days[0];
+      const lastDay = days[days.length - 1];
       ctx.direction = 'rtl';
       ctx.textAlign = 'right';
       ctx.fillStyle = palette.title;
-      ctx.font = '900 48px Tajawal, Arial, sans-serif';
-      ctx.fillText('جدول المذاكرة الذكي', 1510, 82);
+      ctx.font = '900 49px Tajawal, Arial, sans-serif';
+      ctx.fillText('جدول المذاكرة الذكي', 1515, 76);
       ctx.fillStyle = palette.muted;
-      ctx.font = '600 25px Tajawal, Arial, sans-serif';
+      ctx.font = '700 23px Tajawal, Arial, sans-serif';
       ctx.fillText(
         (schedule.testType === 'qiyas' ? 'اختبار القدرات العامة' : 'الاختبار التحصيلي') +
-          '  •  ' + formatArabicDate(schedule.startDate) + ' — ' + formatArabicDate(schedule.endDate),
-        1510,
-        128,
+          '  •  ' + formatArabicDate(firstDay.date) + ' — ' + formatArabicDate(lastDay.date),
+        1515,
+        119,
       );
 
       ctx.fillStyle = palette.progressCard;
-      roundedRect(ctx, 72, 158, 1456, 70, 22);
+      roundedRect(ctx, 64, 151, 1472, 78, 22);
       ctx.fill();
-      ctx.fillStyle = palette.title;
-      ctx.font = '800 27px Tajawal, Arial, sans-serif';
-      ctx.fillText('مستوى التقدم', 1480, 203);
-      ctx.textAlign = 'left';
-      ctx.fillStyle = palette.muted;
-      ctx.font = '700 25px Tajawal, Arial, sans-serif';
-      ctx.fillText(progress + '%', 105, 203);
+      ctx.strokeStyle = palette.divider;
+      ctx.lineWidth = 1.5;
+      roundedRect(ctx, 64, 151, 1472, 78, 22);
+      ctx.stroke();
+
       ctx.textAlign = 'right';
+      ctx.fillStyle = palette.title;
+      ctx.font = '800 24px Tajawal, Arial, sans-serif';
+      ctx.fillText('الفترة ' + pageNumber + '  •  الأيام ' + (firstDay.dayIndex + 1) + '–' + (lastDay.dayIndex + 1), 1495, 198);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = palette.accent;
+      ctx.font = '900 23px Tajawal, Arial, sans-serif';
+      ctx.fillText(progress + '%', 94, 199);
+
+      const trackX = 205;
+      const trackWidth = 1120;
       ctx.fillStyle = palette.progressTrack;
-      roundedRect(ctx, 190, 185, 1170, 14, 7);
+      roundedRect(ctx, trackX, 183, trackWidth, 15, 8);
       ctx.fill();
-      ctx.fillStyle = '#c59b36';
-      roundedRect(ctx, 190, 185, 1170 * Math.max(0, Math.min(100, progress)) / 100, 14, 7);
+      const progressWidth = trackWidth * Math.max(0, Math.min(100, progress)) / 100;
+      const progressGradient = ctx.createLinearGradient(trackX, 0, trackX + trackWidth, 0);
+      progressGradient.addColorStop(0, palette.accent);
+      progressGradient.addColorStop(1, palette.completed);
+      ctx.fillStyle = progressGradient;
+      roundedRect(ctx, trackX, 183, progressWidth, 15, 8);
       ctx.fill();
 
       const logo = new Image();
-      logo.onload = () => {
+      const drawLogo = () => {
         ctx.save();
         ctx.beginPath();
-        ctx.arc(105, 78, 46, 0, Math.PI * 2);
+        ctx.arc(104, 75, 40, 0, Math.PI * 2);
         ctx.clip();
-        ctx.drawImage(logo, 59, 32, 92, 92);
+        if (logo.complete && logo.naturalWidth > 0) {
+          ctx.drawImage(logo, 64, 35, 80, 80);
+        } else {
+          ctx.fillStyle = palette.accentSoft;
+          ctx.fill();
+        }
         ctx.restore();
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#b48a2c';
-        ctx.font = '800 19px Tajawal, Arial, sans-serif';
-        ctx.fillText('منظومة المذاكرة', 105, 145);
+        ctx.fillStyle = palette.accent;
+        ctx.font = '800 16px Tajawal, Arial, sans-serif';
+        ctx.fillText('منظومة المذاكرة', 104, 137);
         drawCards();
       };
-      logo.onerror = () => {
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#b48a2c';
-        ctx.font = '900 38px Tajawal, Arial, sans-serif';
-        ctx.fillText('م', 105, 90);
-        ctx.font = '800 19px Tajawal, Arial, sans-serif';
-        ctx.fillText('منظومة المذاكرة', 105, 145);
-        drawCards();
-      };
+      logo.onload = drawLogo;
+      logo.onerror = drawLogo;
       logo.src = '/pwa-512x512.png';
+      if (logo.complete) drawLogo();
     };
 
     if (document.fonts && document.fonts.ready) {
@@ -322,19 +507,32 @@ function drawSchedule(
   });
 }
 
-export default function ScheduleImageExport({ schedule, progress, completedTasks, totalTasks }: Props) {
+export default function ScheduleImageExport({ schedule }: Props) {
   const [open, setOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [design, setDesign] = useState<DesignKey>('ice');
+  const [design, setDesign] = useState<DesignKey>('rose');
+  const [pageIndex, setPageIndex] = useState(0);
   const [error, setError] = useState('');
 
-  const prepareImage = async () => {
+  const pageCount = Math.max(1, Math.ceil(schedule.days.length / DAYS_PER_IMAGE));
+  const pageStart = pageIndex * DAYS_PER_IMAGE;
+  const pageDays = schedule.days.slice(pageStart, pageStart + DAYS_PER_IMAGE);
+
+  const prepareImage = async (targetPageIndex: number = pageIndex) => {
     setBusy(true);
     setError('');
+    const safePageIndex = Math.max(0, Math.min(pageCount - 1, targetPageIndex));
+    const start = safePageIndex * DAYS_PER_IMAGE;
+    const days = schedule.days.slice(start, start + DAYS_PER_IMAGE);
+    const total = days.reduce((sum, day) => sum + day.tasks.length, 0);
+    const completed = days.reduce((sum, day) => sum + day.tasks.filter((task) => task.done).length, 0);
+    const dayCompleted = days.filter((day) => day.done).length;
+    const pageProgress = total > 0 ? Math.round((completed / total) * 100) : Math.round((dayCompleted / Math.max(1, days.length)) * 100);
     try {
-      const url = await drawSchedule(schedule, progress, completedTasks, totalTasks, design);
+      const url = await drawSchedule(schedule, days, pageProgress, completed, total, design, safePageIndex + 1, pageCount);
+      setPageIndex(safePageIndex);
       setImageUrl(url);
       setOpen(true);
     } catch (err) {
@@ -348,7 +546,9 @@ export default function ScheduleImageExport({ schedule, progress, completedTasks
     if (!imageUrl) return;
     const link = document.createElement('a');
     link.href = imageUrl;
-    link.download = 'جدول-منظومة-المذاكرة.png';
+    const first = pageDays[0]?.dayIndex + 1 || 1;
+    const last = pageDays[pageDays.length - 1]?.dayIndex + 1 || first;
+    link.download = 'جدول-منظومة-المذاكرة-' + first + '-' + last + '.png';
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -360,7 +560,9 @@ export default function ScheduleImageExport({ schedule, progress, completedTasks
     try {
       const response = await fetch(imageUrl);
       const blob = await response.blob();
-      const file = new File([blob], 'جدول-منظومة-المذاكرة.png', { type: 'image/png' });
+      const first = pageDays[0]?.dayIndex + 1 || 1;
+      const last = pageDays[pageDays.length - 1]?.dayIndex + 1 || first;
+      const file = new File([blob], 'جدول-منظومة-المذاكرة-' + first + '-' + last + '.png', { type: 'image/png' });
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({
           files: [file],
@@ -380,51 +582,78 @@ export default function ScheduleImageExport({ schedule, progress, completedTasks
 
   return (
     <>
-      <button onClick={prepareImage} disabled={busy} className="btn-gold w-full sm:w-auto">
+      <button onClick={() => prepareImage(0)} disabled={busy} className="btn-gold w-full sm:w-auto">
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
-        {busy ? 'جارٍ تجهيز الصورة...' : 'إنشاء صورة للجدول'}
+        {busy ? 'جارٍ تجهيز الصورة...' : 'إنشاء صور للجدول'}
       </button>
       {error && <p role="alert" className="w-full text-center text-xs text-red-400">{error}</p>}
       {open && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-ink-950/90 p-3 backdrop-blur-sm" onClick={() => setOpen(false)}>
-          <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-ink-600 bg-ink-900 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+          <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-ink-600 bg-ink-900 shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-ink-700 px-4 py-3">
-              <div className="flex items-center gap-2 text-white"><ImageIcon className="h-4 w-4 text-gold-300" /><span className="font-bold">صمّم صورة جدولك</span></div>
+              <div className="flex items-center gap-2 text-white"><ImageIcon className="h-4 w-4 text-gold-300" /><span className="font-bold">صمّم صور جدولك</span></div>
               <button onClick={() => setOpen(false)} className="rounded-lg p-2 text-ink-300 hover:bg-ink-800" aria-label="إغلاق"><X className="h-5 w-5" /></button>
             </div>
-            <div className="border-b border-ink-700 bg-ink-850/70 p-3">
-              <div className="mb-2 flex items-center gap-2 text-xs font-bold text-ink-200"><Palette className="h-4 w-4 text-gold-300" />اختر قالب الصورة</div>
-              <div className="grid grid-cols-3 gap-2">
-                {DESIGNS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setDesign(item.id)}
-                    aria-pressed={design === item.id}
-                    className={`rounded-xl border px-2 py-2 text-center transition-all ${design === item.id ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500'}`}
-                  >
-                    <span className="block text-xs font-bold">{item.label}</span>
-                    <span className="mt-1 block text-[10px] opacity-70">{item.description}</span>
-                  </button>
-                ))}
+
+            <div className="space-y-4 border-b border-ink-700 bg-ink-850/70 p-3">
+              <div>
+                <div className="mb-2 flex items-center gap-2 text-xs font-bold text-ink-200"><CalendarDays className="h-4 w-4 text-gold-300" />قسّم الجدول إلى فترات من 15 يومًا</div>
+                <div className="flex flex-wrap gap-2">
+                  {Array.from({ length: pageCount }, (_, index) => {
+                    const first = index * DAYS_PER_IMAGE + 1;
+                    const last = Math.min((index + 1) * DAYS_PER_IMAGE, schedule.days.length);
+                    return (
+                      <button
+                        key={index}
+                        type="button"
+                        onClick={() => prepareImage(index)}
+                        disabled={busy}
+                        aria-pressed={pageIndex === index}
+                        className={'rounded-xl border px-3 py-2 text-xs font-bold transition-all ' + (pageIndex === index ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}
+                      >
+                        الأيام {first}–{last}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <button onClick={prepareImage} disabled={busy} className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-gold-400/30 bg-gold-400/10 py-2 text-xs font-bold text-gold-200 disabled:opacity-50">
+              <div>
+                <div className="mb-2 flex items-center gap-2 text-xs font-bold text-ink-200"><Palette className="h-4 w-4 text-gold-300" />اختر التصميم</div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  {DESIGNS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setDesign(item.id)}
+                      aria-pressed={design === item.id}
+                      className={'rounded-xl border px-2 py-2 text-center transition-all ' + (design === item.id ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}
+                    >
+                      <span className="mx-auto mb-1 block h-5 w-5 rounded-full border border-white/20" style={{ backgroundColor: item.swatch }} />
+                      <span className="block text-xs font-bold">{item.label}</span>
+                      <span className="mt-1 block text-[10px] opacity-70">{item.description}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button onClick={() => prepareImage(pageIndex)} disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-lg border border-gold-400/30 bg-gold-400/10 py-2.5 text-xs font-bold text-gold-200 disabled:opacity-50">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
-                تطبيق القالب وتحديث المعاينة
+                {busy ? 'جارٍ تجهيز المعاينة...' : 'تطبيق التصميم على هذه الفترة'}
               </button>
             </div>
+
             <div className="min-h-0 flex-1 overflow-auto bg-ink-950 p-3">
-              <img src={imageUrl} alt="معاينة جدول المذاكرة مع رموز QR للقناة والقروب" className="mx-auto h-auto w-full rounded-lg" />
+              {imageUrl ? <img src={imageUrl} alt={'معاينة جدول المذاكرة للفترة ' + (pageIndex + 1) + ' من ' + pageCount} className="mx-auto h-auto w-full rounded-lg" /> : null}
             </div>
-            <div className="border-t border-ink-700 px-4 py-3 text-center text-xs text-ink-400">
-              الصورة المحفوظة ثابتة؛ حدّث مهامك من لوحة الجدول التفاعلية ثم أنشئ صورة جديدة عند الحاجة.
+            <div className="border-t border-ink-700 px-4 py-3 text-center text-xs leading-6 text-ink-400">
+              كل صورة تحتوي على 15 يومًا كحد أقصى، مع رابط وQR للموقع ورابط وQR لقروب المناقشة فقط.
+              الصورة المحفوظة ثابتة؛ التفاعل وتحديث الإنجاز يبقيان داخل الموقع.
             </div>
             <div className="flex flex-col gap-2 border-t border-ink-700 p-4 sm:flex-row">
-              <button onClick={shareImage} disabled={sharing} className="btn-gold flex-1">
+              <button onClick={shareImage} disabled={sharing || !imageUrl} className="btn-gold flex-1">
                 {sharing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
-                {sharing ? 'جارٍ فتح المشاركة...' : 'مشاركة الصورة'}
+                {sharing ? 'جارٍ فتح المشاركة...' : 'مشاركة هذه الصورة'}
               </button>
-              <button onClick={downloadImage} className="btn-ghost flex-1"><Download className="h-4 w-4" />حفظ الصورة</button>
+              <button onClick={downloadImage} disabled={!imageUrl} className="btn-ghost flex-1"><Download className="h-4 w-4" />حفظ هذه الصورة</button>
               <button onClick={() => setOpen(false)} className="btn-ghost flex-1">إغلاق</button>
             </div>
           </div>
