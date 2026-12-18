@@ -1008,7 +1008,6 @@ function drawSchedulePortrait(days: Schedule['days'], progress: number, complete
     });
 
     // Two compact QR cards, side by side at the foot of the portrait image.
-    const footerY = height - footerHeight;
     ctx.fillStyle = p.footer;
     ctx.fillRect(0, footerY, width, footerHeight);
     ctx.fillStyle = p.divider;
