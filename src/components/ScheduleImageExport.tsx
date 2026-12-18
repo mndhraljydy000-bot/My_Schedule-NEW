@@ -14,6 +14,7 @@ interface Props {
 type DesignKey = 'rose' | 'fire' | 'midnight' | 'ice' | 'paper';
 
 const DAYS_PER_IMAGE = 15;
+const PORTRAIT_DAYS_PER_IMAGE = 7;
 const SITE_LINK = 'https://my-schedule-black.vercel.app';
 const GROUP_LINK = 'https://t.me/gadrat_990';
 
@@ -824,37 +825,228 @@ function drawSchedule(
 }
 
 function drawSchedulePortrait(days: Schedule['days'], progress: number, completedTasks: number, totalTasks: number, design: DesignKey): Promise<string> {
- return new Promise((resolve,reject)=>{
-  const p=PALETTES[design], c=document.createElement('canvas'), x=c.getContext('2d');
-  if(!x) return reject(new Error('تعذر تجهيز الصورة'));
-  const W=1080,H=1920,m=42,g=7,top=250,foot=276,bottom=H-foot-14,rh=Math.floor((bottom-top-g*(days.length-1))/Math.max(1,days.length));
-  c.width=W;c.height=H;
-  const box=(a:number,b:number,w:number,h:number,r:number)=>{x.beginPath();x.roundRect(a,b,w,h,r);};
-  const rtl=(v:string,a:number,b:number,f:string,col:string,align:CanvasTextAlign='center')=>{x.direction='rtl';x.textAlign=align;x.font=f;x.fillStyle=col;x.fillText(v,a,b);};
-  x.fillStyle=p.background;x.fillRect(0,0,W,H);const grad=x.createLinearGradient(0,0,W,H);grad.addColorStop(0,p.background);grad.addColorStop(1,p.accentSoft);x.globalAlpha=.7;x.fillStyle=grad;x.fillRect(0,0,W,H);x.globalAlpha=1;
-  x.strokeStyle=p.divider;x.lineWidth=4;box(14,14,W-28,H-28,30);x.stroke();
-  if(design==='rose'){x.globalAlpha=.7;drawFlower(x,65,65,28,p.accent);drawFlower(x,W-65,65,28,p.accent);drawFlower(x,65,H-65,24,p.accent);drawFlower(x,W-65,H-65,24,p.accent);x.globalAlpha=1;}
-  x.fillStyle=p.card;box(38,34,W-76,200,28);x.fill();x.strokeStyle=p.divider;x.lineWidth=2;box(38,34,W-76,200,28);x.stroke();
-  rtl('جدول المذاكرة',W/2,94,'900 48px Tajawal,Arial,sans-serif',p.title);rtl('منظومة المذاكرة',W/2,132,'700 23px Tajawal,Arial,sans-serif',p.muted);
-  x.beginPath();x.arc(164,182,34,0,Math.PI*2);x.strokeStyle=p.progressTrack;x.lineWidth=9;x.stroke();x.beginPath();x.arc(164,182,34,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,Math.min(100,progress))/100);x.strokeStyle=p.accent;x.lineCap='round';x.stroke();
-  rtl(Math.round(progress)+'%',164,189,'900 18px Tajawal,Arial,sans-serif',p.title);rtl('نسبة الإنجاز',280,174,'800 22px Tajawal,Arial,sans-serif',p.title,'right');rtl(completedTasks+' من '+totalTasks+' مهمة مكتملة',280,204,'600 16px Tajawal,Arial,sans-serif',p.muted,'right');
-  rtl('الأيام '+((days[0]?.dayIndex??0)+1)+' – '+((days[days.length-1]?.dayIndex??0)+1),W-100,190,'800 18px Tajawal,Arial,sans-serif',p.accent);
-  const ord=['','الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر'];
-  days.forEach((d,i)=>{
-   const y=top+i*(rh+g),n=d.tasks.length,done=d.tasks.filter(t=>t.done).length,complete=d.done||(n>0&&done===n),tagW=150,tagX=W-m-tagW-8;
-   x.fillStyle=p.card;box(m,y,W-2*m,rh,15);x.fill();x.strokeStyle=p.divider;x.lineWidth=1.5;box(m,y,W-2*m,rh,15);x.stroke();
-   x.fillStyle=complete?p.accentSoft:p.cardHeader;box(tagX,y+6,tagW,rh-12,11);x.fill();rtl('اليوم '+(ord[d.dayIndex+1]||(d.dayIndex+1)),tagX+tagW/2,y+rh/2+6,'800 17px Tajawal,Arial,sans-serif',p.title);
-   const date=new Date(d.date+'T12:00:00');rtl(ARABIC_DAYS[date.getDay()],m+57,y+rh/2-2,'800 15px Tajawal,Arial,sans-serif',p.title);
-   x.direction='ltr';x.textAlign='center';x.font='600 11px Tajawal,Arial,sans-serif';x.fillStyle=p.muted;x.fillText(d.date.replace(/-/g,'/'),m+57,y+rh/2+16);
-   const summary=d.isRestDay?'يوم راحة واستعادة نشاط':n?formatTaskSummary(d.tasks):d.isReviewDay?'📖 مراجعة':'لا توجد مهام',tx=m+120,tw=W-2*m-120-tagW-24;
-   x.font='700 16px Tajawal,Arial,sans-serif';const lines=wrapText(x,summary,tw).slice(0,2);x.direction='rtl';x.textAlign='center';x.fillStyle=d.isRestDay?p.muted:p.body;const base=y+rh/2+(lines.length===2?-3:5);lines.forEach((line,j)=>x.fillText(line,tx+tw/2,base+j*19,tw));
-   if(complete){x.beginPath();x.arc(tagX-13,y+rh/2,9,0,Math.PI*2);x.fillStyle=p.accent;x.fill();}else if(n&&done)rtl(done+'/'+n,tagX-13,y+rh/2+4,'700 10px Tajawal,Arial,sans-serif',p.accent);
+  return new Promise((resolve, reject) => {
+    const p = PALETTES[design];
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return reject(new Error('تعذر تجهيز الصورة'));
+
+    const width = 1080;
+    const height = 1920;
+    const margin = 42;
+    const top = 242;
+    const footerHeight = 270;
+    const footerY = height - footerHeight;
+    const gap = 7;
+    const headerRowHeight = 36;
+    const cardPadding = 10;
+    const totalTaskRows = days.reduce((sum, day) => sum + Math.max(1, day.tasks.length), 0);
+    const availableRowsHeight = footerY - top - gap * Math.max(0, days.length - 1)
+      - days.length * (headerRowHeight + cardPadding);
+    const taskRowHeight = Math.max(20, Math.min(34, Math.floor(availableRowsHeight / Math.max(1, totalTaskRows))));
+    const cardHeights = days.map((day) => headerRowHeight + cardPadding + Math.max(1, day.tasks.length) * taskRowHeight);
+
+    canvas.width = width;
+    canvas.height = height;
+
+    const rounded = (x: number, y: number, w: number, h: number, radius: number) => {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, radius);
+    };
+    const drawRtl = (
+      value: string,
+      x: number,
+      y: number,
+      font: string,
+      color: string,
+      align: CanvasTextAlign = 'center',
+    ) => {
+      ctx.direction = 'rtl';
+      ctx.textAlign = align;
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.fillText(value, x, y);
+    };
+
+    // Portrait poster background and frame.
+    ctx.fillStyle = p.background;
+    ctx.fillRect(0, 0, width, height);
+    const background = ctx.createLinearGradient(0, 0, width, height);
+    background.addColorStop(0, p.background);
+    background.addColorStop(1, p.accentSoft);
+    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, width, height);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = p.divider;
+    ctx.lineWidth = 4;
+    rounded(14, 14, width - 28, height - 28, 30);
+    ctx.stroke();
+
+    if (design === 'rose') {
+      ctx.globalAlpha = 0.62;
+      drawFlower(ctx, 65, 65, 27, p.accent);
+      drawFlower(ctx, width - 65, 65, 27, p.accent);
+      drawFlower(ctx, 65, height - 65, 22, p.accent);
+      drawFlower(ctx, width - 65, height - 65, 22, p.accent);
+      ctx.globalAlpha = 1;
+    } else {
+      drawThemeDecorations(ctx, design, p);
+    }
+
+    // Header.
+    ctx.fillStyle = p.card;
+    rounded(38, 34, width - 76, 190, 26);
+    ctx.fill();
+    ctx.strokeStyle = p.divider;
+    ctx.lineWidth = 2;
+    rounded(38, 34, width - 76, 190, 26);
+    ctx.stroke();
+
+    drawRtl('جدول المذاكرة', width / 2, 91, '900 46px Tajawal, Arial, sans-serif', p.title);
+    drawRtl('منظومة المذاكرة', width / 2, 128, '700 22px Tajawal, Arial, sans-serif', p.muted);
+
+    ctx.beginPath();
+    ctx.arc(158, 177, 32, 0, Math.PI * 2);
+    ctx.strokeStyle = p.progressTrack;
+    ctx.lineWidth = 9;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(158, 177, 32, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(100, progress)) / 100);
+    ctx.strokeStyle = p.accent;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    drawRtl(Math.round(progress) + '%', 158, 184, '900 18px Tajawal, Arial, sans-serif', p.title);
+
+    drawRtl('نسبة الإنجاز', 270, 166, '800 21px Tajawal, Arial, sans-serif', p.title, 'right');
+    drawRtl(completedTasks + ' من ' + totalTasks + ' مهمة مكتملة', 270, 195, '600 16px Tajawal, Arial, sans-serif', p.muted, 'right');
+    drawRtl('الأسبوع ' + ((days[0]?.dayIndex ?? 0) + 1) + ' – ' + ((days[days.length - 1]?.dayIndex ?? 0) + 1), width - 95, 183, '800 18px Tajawal, Arial, sans-serif', p.accent);
+
+    const ordinals = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر', 'الثالث عشر', 'الرابع عشر', 'الخامس عشر'];
+
+    let y = top;
+    days.forEach((day, index) => {
+      const cardHeight = cardHeights[index];
+      const count = day.tasks.length;
+      const done = day.tasks.filter((task) => task.done).length;
+      const date = new Date(day.date + 'T12:00:00');
+      const cardX = margin;
+      const cardWidth = width - margin * 2;
+
+      // Day card.
+      ctx.save();
+      ctx.shadowColor = 'rgba(60,35,55,0.08)';
+      ctx.shadowBlur = 9;
+      ctx.shadowOffsetY = 3;
+      ctx.fillStyle = p.card;
+      rounded(cardX, y, cardWidth, cardHeight, 16);
+      ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = p.divider;
+      ctx.lineWidth = 1.5;
+      rounded(cardX, y, cardWidth, cardHeight, 16);
+      ctx.stroke();
+
+      // Day heading bar.
+      ctx.fillStyle = p.cardHeader;
+      rounded(cardX + 7, y + 6, cardWidth - 14, headerRowHeight - 5, 11);
+      ctx.fill();
+      const dayTitle = 'اليوم ' + (ordinals[day.dayIndex + 1] || (day.dayIndex + 1));
+      drawRtl(dayTitle + '  •  ' + ARABIC_DAYS[date.getDay()] + '  ' + day.date.replace(/-/g, '/'),
+        width - margin - 20, y + 29, '800 17px Tajawal, Arial, sans-serif', p.title, 'right');
+      drawRtl(count ? done + '/' + count : (day.isRestDay ? 'راحة' : '—'),
+        margin + 25, y + 29, '800 14px Tajawal, Arial, sans-serif', p.muted, 'left');
+
+      if (count > 0) {
+        day.tasks.forEach((task, taskIndex) => {
+          const rowY = y + headerRowHeight + cardPadding + taskIndex * taskRowHeight;
+          if (taskIndex > 0) {
+            ctx.strokeStyle = p.divider;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cardX + 18, rowY);
+            ctx.lineTo(cardX + cardWidth - 18, rowY);
+            ctx.stroke();
+          }
+
+          // A square checkbox beside every individual task; completed online tasks are pre-checked.
+          const boxSize = Math.max(17, Math.min(23, taskRowHeight - 8));
+          const boxX = width - margin - 27 - boxSize;
+          const boxY = rowY + (taskRowHeight - boxSize) / 2;
+          ctx.fillStyle = task.done ? p.accentSoft : '#ffffff';
+          rounded(boxX, boxY, boxSize, boxSize, 4);
+          ctx.fill();
+          ctx.strokeStyle = p.accent;
+          ctx.lineWidth = 2;
+          rounded(boxX, boxY, boxSize, boxSize, 4);
+          ctx.stroke();
+          if (task.done) {
+            ctx.strokeStyle = p.accent;
+            ctx.lineWidth = 2.7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(boxX + 4, boxY + boxSize * 0.53);
+            ctx.lineTo(boxX + boxSize * 0.42, boxY + boxSize - 5);
+            ctx.lineTo(boxX + boxSize - 4, boxY + 5);
+            ctx.stroke();
+          }
+
+          const label = formatTaskSummary([task]);
+          const fontSize = taskRowHeight <= 24 ? 13 : taskRowHeight <= 28 ? 14 : 16;
+          drawRtl(label, boxX - 13, rowY + taskRowHeight / 2 + fontSize * 0.34,
+            '700 ' + fontSize + 'px Tajawal, Arial, sans-serif', task.done ? p.muted : p.body, 'right');
+        });
+      } else {
+        const label = day.isRestDay ? 'يوم راحة واستعادة نشاط' : day.isReviewDay ? '📖 مراجعة' : 'لا توجد مهام';
+        drawRtl(label, width - margin - 25, y + headerRowHeight + cardPadding + taskRowHeight / 2 + 6,
+          '700 16px Tajawal, Arial, sans-serif', p.muted, 'right');
+      }
+
+      y += cardHeight + gap;
+    });
+
+    // Two compact QR cards, side by side at the foot of the portrait image.
+    const footerY = height - footerHeight;
+    ctx.fillStyle = p.footer;
+    ctx.fillRect(0, footerY, width, footerHeight);
+    ctx.fillStyle = p.divider;
+    ctx.fillRect(0, footerY, width, 3);
+
+    const qrCard = (x: number, value: string, title: string, link: string) => {
+      const cardY = footerY + 25;
+      const cardWidth = 476;
+      const cardHeight = 132;
+      ctx.fillStyle = p.card;
+      rounded(x, cardY, cardWidth, cardHeight, 17);
+      ctx.fill();
+      ctx.strokeStyle = p.divider;
+      ctx.lineWidth = 2;
+      rounded(x, cardY, cardWidth, cardHeight, 17);
+      ctx.stroke();
+      try {
+        drawQrCode(ctx, value, x + 12, cardY + 22, 88);
+      } catch {
+        // Keep the card visible if QR generation fails.
+      }
+      drawRtl(title, x + cardWidth - 17, cardY + 56, '900 18px Tajawal, Arial, sans-serif', p.title, 'right');
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'right';
+      ctx.font = '600 12px Tajawal, Arial, sans-serif';
+      ctx.fillStyle = p.muted;
+      ctx.fillText(link, x + cardWidth - 17, cardY + 83);
+    };
+
+    qrCard(48, SITE_LINK, 'موقع المنظومة', 'my-schedule-black.vercel.app');
+    qrCard(width - 48 - 476, GROUP_LINK, 'قروب المناقشة', 't.me/gadrat_990');
+    drawRtl('ضع علامة ✓ أمام المهمة بعد إنجازها', width / 2, height - 23,
+      '700 15px Tajawal, Arial, sans-serif', p.title);
+
+    try {
+      resolve(canvas.toDataURL('image/png'));
+    } catch {
+      reject(new Error('تعذر إنشاء ملف الصورة'));
+    }
   });
-  const fy=H-foot;x.fillStyle=p.footer;x.fillRect(0,fy,W,foot);x.fillStyle=p.divider;x.fillRect(0,fy,W,3);
-  const qr=(y:number,url:string,title:string,link:string)=>{const a=78,w=W-156,h=108;x.fillStyle=p.card;box(a,y,w,h,17);x.fill();x.strokeStyle=p.divider;x.lineWidth=2;box(a,y,w,h,17);x.stroke();try{drawQrCode(x,url,a+12,y+8,92);}catch{}rtl(title,a+w-22,y+43,'900 21px Tajawal,Arial,sans-serif',p.title,'right');x.direction='ltr';x.textAlign='right';x.font='600 14px Tajawal,Arial,sans-serif';x.fillStyle=p.muted;x.fillText(link,a+w-22,y+72);};
-  qr(fy+12,SITE_LINK,'موقع منظومة المذاكرة','my-schedule-black.vercel.app');qr(fy+130,GROUP_LINK,'قروب المناقشة','t.me/gadrat_990');rtl('كل يوم تنجز فيه، تقترب من هدفك ♡',W/2,H-14,'700 15px Tajawal,Arial,sans-serif',p.title);
-  try{resolve(c.toDataURL('image/png'));}catch{reject(new Error('تعذر إنشاء ملف الصورة'));}
- });
 }
 
 export default function ScheduleImageExport({ schedule }: Props) {
@@ -867,16 +1059,19 @@ export default function ScheduleImageExport({ schedule }: Props) {
   const [pageIndex, setPageIndex] = useState(0);
   const [error, setError] = useState('');
 
-  const pageCount = Math.max(1, Math.ceil(schedule.days.length / DAYS_PER_IMAGE));
-  const pageStart = pageIndex * DAYS_PER_IMAGE;
-  const pageDays = schedule.days.slice(pageStart, pageStart + DAYS_PER_IMAGE);
+  const daysPerImage = layout === 'portrait' ? PORTRAIT_DAYS_PER_IMAGE : DAYS_PER_IMAGE;
+  const pageCount = Math.max(1, Math.ceil(schedule.days.length / daysPerImage));
+  const pageStart = pageIndex * daysPerImage;
+  const pageDays = schedule.days.slice(pageStart, pageStart + daysPerImage);
 
   const prepareImage = async (targetPageIndex: number = pageIndex) => {
     setBusy(true);
     setError('');
-    const safePageIndex = Math.max(0, Math.min(pageCount - 1, targetPageIndex));
-    const start = safePageIndex * DAYS_PER_IMAGE;
-    const days = schedule.days.slice(start, start + DAYS_PER_IMAGE);
+    const currentDaysPerImage = layout === 'portrait' ? PORTRAIT_DAYS_PER_IMAGE : DAYS_PER_IMAGE;
+    const currentPageCount = Math.max(1, Math.ceil(schedule.days.length / currentDaysPerImage));
+    const safePageIndex = Math.max(0, Math.min(currentPageCount - 1, targetPageIndex));
+    const start = safePageIndex * currentDaysPerImage;
+    const days = schedule.days.slice(start, start + currentDaysPerImage);
     const total = days.reduce((sum, day) => sum + day.tasks.length, 0);
     const completed = days.reduce((sum, day) => sum + day.tasks.filter((task) => task.done).length, 0);
     const dayCompleted = days.filter((day) => day.done).length;
@@ -950,16 +1145,16 @@ export default function ScheduleImageExport({ schedule }: Props) {
               <div>
                 <div className="mb-2 flex items-center gap-2 text-xs font-bold text-ink-200"><ImageIcon className="h-4 w-4 text-gold-300" />اتجاه الصورة</div>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => setLayout('landscape')} aria-pressed={layout === 'landscape'} className={'rounded-xl border px-3 py-3 text-sm font-bold transition-all ' + (layout === 'landscape' ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}>عرضي</button>
-                  <button type="button" onClick={() => setLayout('portrait')} aria-pressed={layout === 'portrait'} className={'rounded-xl border px-3 py-3 text-sm font-bold transition-all ' + (layout === 'portrait' ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}>طولي 9:16</button>
+                  <button type="button" onClick={() => { setLayout('landscape'); setPageIndex(0); setImageUrl(''); }} aria-pressed={layout === 'landscape'} className={'rounded-xl border px-3 py-3 text-sm font-bold transition-all ' + (layout === 'landscape' ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}>عرضي</button>
+                  <button type="button" onClick={() => { setLayout('portrait'); setPageIndex(0); setImageUrl(''); }} aria-pressed={layout === 'portrait'} className={'rounded-xl border px-3 py-3 text-sm font-bold transition-all ' + (layout === 'portrait' ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}>طولي 9:16</button>
                 </div>
               </div>
               <div>
-                <div className="mb-2 flex items-center gap-2 text-xs font-bold text-ink-200"><CalendarDays className="h-4 w-4 text-gold-300" />قسّم الجدول إلى فترات من 15 يومًا</div>
+                <div className="mb-2 flex items-center gap-2 text-xs font-bold text-ink-200"><CalendarDays className="h-4 w-4 text-gold-300" />{layout === 'portrait' ? 'قسّم الجدول إلى أسابيع من 7 أيام' : 'قسّم الجدول إلى فترات من 15 يومًا'}</div>
                 <div className="flex flex-wrap gap-2">
                   {Array.from({ length: pageCount }, (_, index) => {
-                    const first = index * DAYS_PER_IMAGE + 1;
-                    const last = Math.min((index + 1) * DAYS_PER_IMAGE, schedule.days.length);
+                    const first = index * daysPerImage + 1;
+                    const last = Math.min((index + 1) * daysPerImage, schedule.days.length);
                     return (
                       <button
                         key={index}
@@ -1003,8 +1198,8 @@ export default function ScheduleImageExport({ schedule }: Props) {
               {imageUrl ? <img src={imageUrl} alt={'معاينة جدول المذاكرة للفترة ' + (pageIndex + 1) + ' من ' + pageCount} className={'mx-auto h-auto rounded-lg ' + (layout === 'portrait' ? 'w-auto max-w-full max-h-[70vh]' : 'w-full')} /> : null}
             </div>
             <div className="border-t border-ink-700 px-4 py-3 text-center text-xs leading-6 text-ink-400">
-              كل صورة تحتوي على 15 يومًا كحد أقصى، مع رابط وQR للموقع ورابط وQR لقروب المناقشة فقط.
-              الصورة المحفوظة ثابتة؛ التفاعل وتحديث الإنجاز يبقيان داخل الموقع.
+              {layout === 'portrait' ? 'كل صورة طولية تعرض 7 أيام، وكل مهمة بجوارها مربع تأشير مستقل. المربعات المعلّمة تعكس إنجازك الحالي، ويمكن إضافة العلامات يدويًا بعد حفظ الصورة.' : 'كل صورة عرضية تحتوي على 15 يومًا كحد أقصى، مع QR للموقع وQR لقروب المناقشة.'}
+              الصورة المحفوظة ثابتة؛ تحديث الإنجاز يبقى داخل الموقع.
             </div>
             <div className="flex flex-col gap-2 border-t border-ink-700 p-4 sm:flex-row">
               <button onClick={shareImage} disabled={sharing || !imageUrl} className="btn-gold flex-1">
