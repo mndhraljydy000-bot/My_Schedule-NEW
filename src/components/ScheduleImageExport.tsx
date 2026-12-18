@@ -104,20 +104,15 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
 
 
 function formatTaskSummary(tasks: ScheduleTask[]): string {
-  type SummaryGroup = {
-    key: string;
-    type: 'video' | 'test' | 'review';
-    sourceName: string;
-    numbers: number[];
-  };
+  type TypeGroup = { type: 'video' | 'test'; numbers: number[] };
+  type SourceGroup = { key: string; sourceName: string; types: TypeGroup[] };
 
-  const groups: SummaryGroup[] = [];
+  const sourceGroups: SourceGroup[] = [];
+  let hasReview = false;
 
   for (const task of tasks) {
     if (task.type === 'review') {
-      if (!groups.some((group) => group.type === 'review')) {
-        groups.push({ key: 'review', type: 'review', sourceName: '', numbers: [] });
-      }
+      hasReview = true;
       continue;
     }
 
@@ -130,14 +125,20 @@ function formatTaskSummary(tasks: ScheduleTask[]): string {
     sourceName = sourceName.replace(/\s*[-–]\s*(?:فيديو|اختبار)\s*$/, '');
     sourceName = sourceName.replace(/^(?:التأسيس|التدريب|تأسيس|تدريب)\s+/, '').trim();
 
-    const key = task.type + ':' + task.sourceId;
-    let group = groups.find((item) => item.key === key);
-    if (!group) {
-      group = { key, type: task.type, sourceName, numbers: [] };
-      groups.push(group);
+    const key = sourceName || task.sourceId;
+    let sourceGroup = sourceGroups.find((group) => group.key === key);
+    if (!sourceGroup) {
+      sourceGroup = { key, sourceName, types: [] };
+      sourceGroups.push(sourceGroup);
     }
-    if (number !== null && Number.isFinite(number) && !group.numbers.includes(number)) {
-      group.numbers.push(number);
+
+    let typeGroup = sourceGroup.types.find((group) => group.type === task.type);
+    if (!typeGroup) {
+      typeGroup = { type: task.type, numbers: [] };
+      sourceGroup.types.push(typeGroup);
+    }
+    if (number !== null && Number.isFinite(number) && !typeGroup.numbers.includes(number)) {
+      typeGroup.numbers.push(number);
     }
   }
 
@@ -157,12 +158,16 @@ function formatTaskSummary(tasks: ScheduleTask[]): string {
     return ranges.join('، ');
   };
 
-  return groups.map((group) => {
-    if (group.type === 'review') return '📖 مراجعة';
-    const icon = group.type === 'video' ? '🎬' : '📝';
-    const numberText = formatRanges(group.numbers);
-    return [icon, group.sourceName, numberText].filter(Boolean).join(' ');
-  }).join(' | ');
+  const summaries = sourceGroups.flatMap((sourceGroup) =>
+    sourceGroup.types.map((typeGroup, index) => {
+      const icon = typeGroup.type === 'video' ? '🎬' : '📝';
+      const numberText = formatRanges(typeGroup.numbers);
+      return [icon, index === 0 ? sourceGroup.sourceName : '', numberText].filter(Boolean).join(' ');
+    })
+  );
+
+  if (hasReview) summaries.push('📖 مراجعة');
+  return summaries.join(' | ') || (tasks.length ? '📖 مراجعة' : '');
 }
 function drawFlower(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string) {
   ctx.save();
