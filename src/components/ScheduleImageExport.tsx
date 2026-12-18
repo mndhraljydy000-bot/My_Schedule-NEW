@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Download, Image as ImageIcon, X, Loader2, Share2, Palette, CalendarDays } from 'lucide-react';
 import type { Schedule } from '../data/sources';
 import { ARABIC_DAYS } from '../data/sources';
-import { formatArabicDate } from '../utils/scheduler';
 import { qrcodegen } from '../utils/qrcodegen';
 
 interface Props {
@@ -235,54 +234,12 @@ function drawQrCode(ctx: CanvasRenderingContext2D, value: string, x: number, y: 
   }
 }
 
-function drawQrCard(
-  ctx: CanvasRenderingContext2D,
-  value: string,
-  x: number,
-  y: number,
-  title: string,
-  urlLabel: string,
-  palette: typeof PALETTES[DesignKey],
-) {
-  const cardWidth = 210;
-  const cardHeight = 222;
-  ctx.fillStyle = palette.card;
-  roundedRect(ctx, x, y, cardWidth, cardHeight, 18);
-  ctx.fill();
-  ctx.strokeStyle = palette.divider;
-  ctx.lineWidth = 2;
-  roundedRect(ctx, x, y, cardWidth, cardHeight, 18);
-  ctx.stroke();
-
-  const qrSize = 142;
-  try {
-    drawQrCode(ctx, value, x + (cardWidth - qrSize) / 2, y + 10, qrSize);
-  } catch {
-    ctx.fillStyle = palette.title;
-    ctx.font = '700 15px Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('QR', x + cardWidth / 2, y + 88);
-  }
-
-  ctx.direction = 'rtl';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = palette.title;
-  ctx.font = '800 18px Tajawal, Arial, sans-serif';
-  ctx.fillText(title, x + cardWidth / 2, y + 177);
-  ctx.fillStyle = palette.muted;
-  ctx.font = '600 12px Tajawal, Arial, sans-serif';
-  ctx.fillText(urlLabel, x + cardWidth / 2, y + 202);
-}
-
 function drawSchedule(
-  schedule: Schedule,
   days: Schedule['days'],
   progress: number,
   completedTasks: number,
   totalTasks: number,
   design: DesignKey,
-  pageNumber: number,
-  pageCount: number,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const palette = PALETTES[design];
@@ -822,7 +779,7 @@ export default function ScheduleImageExport({ schedule }: Props) {
     const dayCompleted = days.filter((day) => day.done).length;
     const pageProgress = total > 0 ? Math.round((completed / total) * 100) : Math.round((dayCompleted / Math.max(1, days.length)) * 100);
     try {
-      const url = await drawSchedule(schedule, days, pageProgress, completed, total, design, safePageIndex + 1, pageCount);
+      const url = await drawSchedule(days, pageProgress, completed, total, design);
       setPageIndex(safePageIndex);
       setImageUrl(url);
       setOpen(true);
