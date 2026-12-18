@@ -475,12 +475,15 @@ function drawSchedule(
       ctx.fill();
 
       const logo = new Image();
+      let logoDrawn = false;
       const drawLogo = () => {
+        if (logoDrawn) return;
+        logoDrawn = true;
         ctx.save();
         ctx.beginPath();
         ctx.arc(104, 75, 40, 0, Math.PI * 2);
         ctx.clip();
-        if (logo.complete && logo.naturalWidth > 0) {
+        if (logo.naturalWidth > 0) {
           ctx.drawImage(logo, 64, 35, 80, 80);
         } else {
           ctx.fillStyle = palette.accentSoft;
@@ -496,7 +499,7 @@ function drawSchedule(
       logo.onload = drawLogo;
       logo.onerror = drawLogo;
       logo.src = '/pwa-512x512.png';
-      if (logo.complete) drawLogo();
+      if (logo.complete && logo.naturalWidth > 0) drawLogo();
     };
 
     if (document.fonts && document.fonts.ready) {
