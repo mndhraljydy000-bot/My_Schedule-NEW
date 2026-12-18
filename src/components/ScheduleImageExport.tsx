@@ -121,14 +121,14 @@ function formatTaskSummary(tasks: ScheduleTask[]): string {
       continue;
     }
 
-    const numberMatch = task.label.match(/(\\d+)\\s*$/);
+    const numberMatch = task.label.match(/(\d+)\s*$/);
     const number = numberMatch ? Number(numberMatch[1]) : null;
-    let sourceName = task.label.replace(/\\s*\\d+\\s*$/, '').trim();
+    let sourceName = task.label.replace(/\s*\d+\s*$/, '').trim();
 
     // Remove task-type words and the Qiyas phase label from the image only.
-    sourceName = sourceName.replace(/^(?:فيديو|اختبار)\\s+/, '');
-    sourceName = sourceName.replace(/\\s*[-–]\\s*(?:فيديو|اختبار)\\s*$/, '');
-    sourceName = sourceName.replace(/^(?:التأسيس|التدريب|تأسيس|تدريب)\\s+/, '').trim();
+    sourceName = sourceName.replace(/^(?:فيديو|اختبار)\s+/, '');
+    sourceName = sourceName.replace(/\s*[-–]\s*(?:فيديو|اختبار)\s*$/, '');
+    sourceName = sourceName.replace(/^(?:التأسيس|التدريب|تأسيس|تدريب)\s+/, '').trim();
 
     const key = task.type + ':' + task.sourceId;
     let group = groups.find((item) => item.key === key);
@@ -164,7 +164,6 @@ function formatTaskSummary(tasks: ScheduleTask[]): string {
     return [icon, group.sourceName, numberText].filter(Boolean).join(' ');
   }).join(' | ');
 }
-
 function drawFlower(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string) {
   ctx.save();
   ctx.translate(x, y);
