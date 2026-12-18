@@ -9,6 +9,8 @@ import {
 import PomodoroTimer from '../components/PomodoroTimer';
 import DeleteConfirmDialog from '../components/DeleteConfirmDialog';
 import TelegramGate from '../components/TelegramGate';
+import ScheduleImageExport from '../components/ScheduleImageExport';
+import ScheduleBoard from '../components/ScheduleBoard';
 import {
   CalendarDays, CheckCircle2, Circle, PlayCircle, FileText,
   Sparkles, Trash2, Layers, TrendingUp, ChevronRight, ChevronLeft,
@@ -41,6 +43,7 @@ export default function MySchedule() {
   } = useApp();
 
   const [selectedDayIdx, setSelectedDayIdx] = useState(0);
+  const [scheduleView, setScheduleView] = useState<'board' | 'calendar'>('board');
   const [calendarMonth, setCalendarMonth] = useState(() => {
     if (schedule) { const [y, m] = schedule.startDate.split('-').map(Number); return { year: y, month: m - 1 }; }
     const now = new Date(); return { year: now.getFullYear(), month: now.getMonth() };
@@ -228,13 +231,58 @@ export default function MySchedule() {
         </div>
 
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <ScheduleImageExport
+            schedule={schedule}
+            progress={progress}
+            completedTasks={completedTasks}
+            totalTasks={totalTasks}
+          />
           <button onClick={() => { setPostponeDays(1); setPostponeDone(false); setShowPostpone(true); }} className="btn-ghost w-full sm:w-auto"><CalendarClock className="h-4 w-4 text-sky-400" />تأجيل المهام</button>
           <button onClick={() => setPage('notes')} className="btn-ghost w-full sm:w-auto"><NotebookPen className="h-4 w-4 text-gold-300" />المذكرة</button>
         </div>
 
         {scheduleConfig.offDays.length > 0 && (<div className="mb-4 flex items-center gap-2 text-xs text-ink-300"><Coffee className="h-4 w-4 text-gold-300" /><span>أيام الإجازة: {scheduleConfig.offDays.map((d) => ARABIC_DAYS_SHORT[d]).join('، ')}</span></div>)}
 
-        <div className="grid gap-6 lg:grid-cols-5">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-bold text-white">طريقة عرض جدولك</h2>
+            <p className="mt-1 text-xs text-ink-400">لوحة تفاعلية للمهام، أو التقويم الشهري المعتاد.</p>
+          </div>
+          <div className="flex w-full gap-2 rounded-xl border border-ink-700 bg-ink-900/70 p-1 sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setScheduleView('board')}
+              aria-pressed={scheduleView === 'board'}
+              className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition-all sm:flex-none ${scheduleView === 'board' ? 'bg-gold-400/15 text-gold-300 shadow-sm' : 'text-ink-300 hover:bg-ink-800'}`}
+            >
+              <Layers className="h-4 w-4" />
+              لوحة المهام
+            </button>
+            <button
+              type="button"
+              onClick={() => setScheduleView('calendar')}
+              aria-pressed={scheduleView === 'calendar'}
+              className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-bold transition-all sm:flex-none ${scheduleView === 'calendar' ? 'bg-gold-400/15 text-gold-300 shadow-sm' : 'text-ink-300 hover:bg-ink-800'}`}
+            >
+              <CalendarDays className="h-4 w-4" />
+              التقويم الشهري
+            </button>
+          </div>
+        </div>
+
+        {scheduleView === 'board' ? (
+          <>
+            <ScheduleBoard
+              schedule={schedule}
+              onToggleTask={toggleTaskDone}
+              onConfirmDay={confirmDay}
+            />
+            <div className="mt-6">
+              <PomodoroTimer />
+            </div>
+          </>
+        ) : (
+                  <div className="grid gap-6 lg:grid-cols-5">
           <div className="lg:col-span-3">
             <div className="card overflow-hidden p-0">
               <div className="flex items-center justify-between border-b border-ink-700 bg-ink-850/80 px-5 py-4">
@@ -344,6 +392,7 @@ export default function MySchedule() {
             <PomodoroTimer />
           </div>
         </div>
+        )}
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-center">
           <button onClick={() => setShowDeleteWarning(true)} className="btn-ghost w-full sm:w-auto"><Trash2 className="h-4 w-4 text-red-400" />حذف الجدول</button>
