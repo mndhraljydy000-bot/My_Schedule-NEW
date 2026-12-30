@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Image as ImageIcon, X, Loader2, Share2, Palette, CalendarDays } from 'lucide-react';
+import { Download, Image as ImageIcon, X, Loader2, Share2, Palette, CalendarDays, ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
 import type { Schedule, ScheduleTask } from '../data/sources';
 import { ARABIC_DAYS } from '../data/sources';
 import { qrcodegen } from '../utils/qrcodegen';
@@ -873,7 +873,7 @@ function drawSchedulePortrait(days: Schedule['days'], progress: number, complete
     ctx.fillRect(0, 0, width, height);
     const wash = ctx.createLinearGradient(0, 0, width, height);
     wash.addColorStop(0, p.background);
-    wash.addColorStop(0.52, paletteColor(p.background, p.accentSoft, 0.25));
+    wash.addColorStop(0.52, p.accentSoft);
     wash.addColorStop(1, p.accentSoft);
     ctx.fillStyle = wash;
     ctx.fillRect(0, 0, width, height);
@@ -1157,6 +1157,8 @@ export default function ScheduleImageExport({ schedule }: Props) {
   const [layout, setLayout] = useState<'landscape' | 'portrait'>('landscape');
   const [pageIndex, setPageIndex] = useState(0);
   const [error, setError] = useState('');
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const [zoomScale, setZoomScale] = useState(1);
 
   const daysPerImage = layout === 'portrait' ? PORTRAIT_DAYS_PER_IMAGE : DAYS_PER_IMAGE;
   const pageCount = Math.max(1, Math.ceil(schedule.days.length / daysPerImage));
@@ -1187,6 +1189,8 @@ export default function ScheduleImageExport({ schedule }: Props) {
       if (!url || !url.startsWith('data:image/png')) throw new Error('لم يتم إنشاء صورة صالحة؛ جرّب مرة أخرى.');
       setPageIndex(safePageIndex);
       setImageUrl(url);
+      setZoomOpen(false);
+      setZoomScale(1);
       setOpen(true);
     } catch (err) {
       setImageUrl('');
@@ -1246,7 +1250,7 @@ export default function ScheduleImageExport({ schedule }: Props) {
           <div className="flex h-[94dvh] max-h-[94vh] min-h-0 w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-ink-600 bg-ink-900 shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-ink-700 px-4 py-3">
               <div className="flex items-center gap-2 text-white"><ImageIcon className="h-4 w-4 text-gold-300" /><span className="font-bold">صمّم صور جدولك</span></div>
-              <button onClick={() => setOpen(false)} className="rounded-lg p-2 text-ink-300 hover:bg-ink-800" aria-label="إغلاق"><X className="h-5 w-5" /></button>
+              <button onClick={() => { setZoomOpen(false); setOpen(false); }} className="rounded-lg p-2 text-ink-300 hover:bg-ink-800" aria-label="إغلاق"><X className="h-5 w-5" /></button>
             </div>
 
             <div className="max-h-[34dvh] shrink-0 space-y-3 overflow-y-auto overscroll-contain border-b border-ink-700 bg-ink-850/70 p-3">
@@ -1309,11 +1313,23 @@ export default function ScheduleImageExport({ schedule }: Props) {
                   <span>جارٍ إنشاء صورة الجدول...</span>
                 </div>
               ) : imageUrl ? (
-                <img
-                  src={imageUrl}
-                  alt={'معاينة جدول المذاكرة للفترة ' + (pageIndex + 1) + ' من ' + pageCount}
-                  className={'block rounded-lg object-contain ' + (layout === 'portrait' ? 'h-full max-h-full w-auto max-w-full' : 'h-auto max-h-full w-full max-w-full')}
-                />
+                <button
+                  type="button"
+                  onClick={() => { setZoomScale(1); setZoomOpen(true); }}
+                  className="group relative flex h-full min-h-0 max-h-full max-w-full items-center justify-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"
+                  aria-label="فتح صورة الجدول بالحجم الكامل"
+                  title="اضغط لعرض الصورة وتكبيرها"
+                >
+                  <img
+                    src={imageUrl}
+                    alt={'معاينة جدول المذاكرة للفترة ' + (pageIndex + 1) + ' من ' + pageCount}
+                    className={'block max-h-full max-w-full rounded-lg object-contain ' + (layout === 'portrait' ? 'h-full w-auto' : 'h-auto w-full')}
+                  />
+                  <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full border border-white/20 bg-ink-950/85 px-3 py-1.5 text-[11px] font-bold text-white opacity-90 shadow-lg transition group-hover:opacity-100">
+                    <Maximize2 className="h-3.5 w-3.5" />
+                    اضغط للتكبير
+                  </span>
+                </button>
               ) : (
                 <div className="px-4 text-center text-sm text-ink-400" role="status">
                   {error || 'اختر اتجاه الصورة لإنشاء المعاينة.'}
@@ -1330,9 +1346,68 @@ export default function ScheduleImageExport({ schedule }: Props) {
                 {sharing ? 'جارٍ فتح المشاركة...' : 'مشاركة هذه الصورة'}
               </button>
               <button onClick={downloadImage} disabled={!imageUrl} className="btn-ghost flex-1"><Download className="h-4 w-4" />حفظ هذه الصورة</button>
-              <button onClick={() => setOpen(false)} className="btn-ghost col-span-2 flex-1 sm:col-span-1">إغلاق</button>
+              <button onClick={() => { setZoomOpen(false); setOpen(false); }} className="btn-ghost col-span-2 flex-1 sm:col-span-1">إغلاق</button>
             </div>
           </div>
+        {zoomOpen && imageUrl && (
+          <div
+            className="fixed inset-0 z-[150] flex flex-col bg-black/95 p-2 sm:p-4"
+            onClick={() => setZoomOpen(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="عرض صورة الجدول بالحجم الكامل"
+          >
+            <div className="flex shrink-0 items-center justify-between gap-3 pb-3 text-white" onClick={(event) => event.stopPropagation()}>
+              <span className="text-sm font-bold">عرض صورة الجدول</span>
+              <button
+                type="button"
+                onClick={() => setZoomOpen(false)}
+                className="rounded-xl border border-white/20 bg-white/10 p-2 text-white hover:bg-white/20"
+                aria-label="إغلاق عرض الصورة"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div
+              className="flex min-h-0 flex-1 items-center justify-center overflow-auto overscroll-contain"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <img
+                src={imageUrl}
+                alt={'صورة جدول المذاكرة المكبرة للفترة ' + (pageIndex + 1) + ' من ' + pageCount}
+                draggable={false}
+                className="h-auto max-h-none max-w-none select-none rounded-md shadow-2xl transition-transform duration-150"
+                style={{
+                  width: (layout === 'portrait' ? 'min(92vw, 55vh)' : 'min(92vw, 110vh)'),
+                  transform: 'scale(' + zoomScale + ')',
+                  transformOrigin: 'center center',
+                }}
+              />
+            </div>
+            <div className="flex shrink-0 items-center justify-center gap-3 pt-3" onClick={(event) => event.stopPropagation()}>
+              <button
+                type="button"
+                onClick={() => setZoomScale((value) => Math.max(1, Number((value - 0.25).toFixed(2))))}
+                disabled={zoomScale <= 1}
+                className="inline-flex min-w-28 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white disabled:opacity-35"
+              >
+                <ZoomOut className="h-4 w-4" />
+                تصغير
+              </button>
+              <span className="min-w-14 text-center text-sm font-bold tabular-nums text-white">{Math.round(zoomScale * 100)}%</span>
+              <button
+                type="button"
+                onClick={() => setZoomScale((value) => Math.min(3, Number((value + 0.25).toFixed(2))))}
+                disabled={zoomScale >= 3}
+                className="inline-flex min-w-28 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-bold text-white disabled:opacity-35"
+              >
+                <ZoomIn className="h-4 w-4" />
+                تكبير
+              </button>
+            </div>
+            <p className="shrink-0 pt-2 text-center text-[11px] text-white/60">يمكنك التكبير والتصغير بالأزرار، والضغط خارج الصورة للإغلاق.</p>
+          </div>
+        )}
         </div>
       )}
     </>
