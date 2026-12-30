@@ -14,7 +14,7 @@ interface Props {
 type DesignKey = 'rose' | 'fire' | 'midnight' | 'ice' | 'paper';
 
 const DAYS_PER_IMAGE = 15;
-const PORTRAIT_DAYS_PER_IMAGE = 7;
+const PORTRAIT_DAYS_PER_IMAGE = 15;
 const SITE_LINK = 'https://my-schedule-black.vercel.app';
 const GROUP_LINK = 'https://t.me/gadrat_990';
 
@@ -831,21 +831,25 @@ function drawSchedulePortrait(days: Schedule['days'], progress: number, complete
     const ctx = canvas.getContext('2d');
     if (!ctx) return reject(new Error('تعذر تجهيز الصورة'));
 
-    // TikTok-style portrait canvas: 1080 × 1920 (9:16).
+    // Exact TikTok / full-screen vertical format: 1080 × 1920 (9:16).
     const width = 1080;
     const height = 1920;
-    const margin = 40;
-    const top = 242;
-    const footerHeight = 370;
+    const margin = 34;
+    const headerTop = 34;
+    const headerHeight = 178;
+    const gridTop = 232;
+    const footerHeight = 330;
     const footerY = height - footerHeight;
-    const columnGap = 16;
-    const rowGap = 14;
-    const cardWidth = (width - margin * 2 - columnGap) / 2;
-    const gridRows = Math.ceil(days.length / 2);
-    const cardHeight = (footerY - top - rowGap * Math.max(0, gridRows - 1) - 8) / Math.max(1, gridRows);
-    const dayHeaderHeight = 48;
+    const columnGap = 13;
+    const rowGap = 13;
+    const columns = 3;
+    const rows = Math.ceil(days.length / columns);
+    const cardWidth = (width - margin * 2 - columnGap * (columns - 1)) / columns;
+    const cardHeight = (footerY - gridTop - rowGap * Math.max(0, rows - 1) - 12) / Math.max(1, rows);
+    const dayHeaderHeight = 43;
+    const cardBodyPadding = 10;
     const maxTasksInDay = Math.max(1, ...days.map((day) => day.tasks.length));
-    const taskRowHeight = Math.max(19, Math.floor((cardHeight - dayHeaderHeight - 20) / maxTasksInDay));
+    const taskRowHeight = Math.max(16, Math.floor((cardHeight - dayHeaderHeight - cardBodyPadding * 2) / maxTasksInDay));
 
     canvas.width = width;
     canvas.height = height;
@@ -854,7 +858,8 @@ function drawSchedulePortrait(days: Schedule['days'], progress: number, complete
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, radius);
     };
-    const rtl = (value: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = 'center', maxWidth?: number) => {
+    const rtl = (value: string, x: number, y: number, font: string, color: string,
+      align: CanvasTextAlign = 'center', maxWidth?: number) => {
       ctx.direction = 'rtl';
       ctx.textAlign = align;
       ctx.font = font;
@@ -863,260 +868,277 @@ function drawSchedulePortrait(days: Schedule['days'], progress: number, complete
       else ctx.fillText(value, x, y);
     };
 
-    // Soft branded background with a decorative frame.
+    // Premium background with restrained decorative elements.
     ctx.fillStyle = p.background;
     ctx.fillRect(0, 0, width, height);
     const wash = ctx.createLinearGradient(0, 0, width, height);
     wash.addColorStop(0, p.background);
-    wash.addColorStop(0.55, paletteColor(p.background, p.accentSoft, 0.18));
+    wash.addColorStop(0.52, paletteColor(p.background, p.accentSoft, 0.25));
     wash.addColorStop(1, p.accentSoft);
-    ctx.globalAlpha = 0.82;
     ctx.fillStyle = wash;
     ctx.fillRect(0, 0, width, height);
-    ctx.globalAlpha = 1;
     ctx.strokeStyle = p.divider;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3;
     rounded(14, 14, width - 28, height - 28, 30);
     ctx.stroke();
 
+    // Fine corner ornaments keep the page decorative without competing with the schedule.
+    ctx.save();
+    ctx.globalAlpha = design === 'rose' ? 0.42 : 0.22;
+    ctx.strokeStyle = p.accent;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(25, 250); ctx.quadraticCurveTo(62, 222, 91, 250);
+    ctx.moveTo(width - 25, 250); ctx.quadraticCurveTo(width - 62, 222, width - 91, 250);
+    ctx.moveTo(25, footerY - 8); ctx.quadraticCurveTo(64, footerY - 38, 96, footerY - 8);
+    ctx.moveTo(width - 25, footerY - 8); ctx.quadraticCurveTo(width - 64, footerY - 38, width - 96, footerY - 8);
+    ctx.stroke();
+    ctx.restore();
     if (design === 'rose') {
-      ctx.globalAlpha = 0.65;
-      drawFlower(ctx, 67, 70, 29, p.accent);
-      drawFlower(ctx, width - 67, 70, 29, p.accent);
-      drawFlower(ctx, 67, height - 66, 24, p.accent);
-      drawFlower(ctx, width - 67, height - 66, 24, p.accent);
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = p.accent;
-      ctx.globalAlpha = 0.2;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(34, 170);
-      ctx.quadraticCurveTo(92, 132, 142, 173);
-      ctx.moveTo(width - 34, 170);
-      ctx.quadraticCurveTo(width - 92, 132, width - 142, 173);
-      ctx.stroke();
+      ctx.globalAlpha = 0.42;
+      drawFlower(ctx, 55, 70, 23, p.accent);
+      drawFlower(ctx, width - 55, 70, 23, p.accent);
       ctx.globalAlpha = 1;
     } else {
       drawThemeDecorations(ctx, design, p);
     }
 
-    // Header card.
+    // Header plaque.
     ctx.save();
-    ctx.shadowColor = 'rgba(40,30,45,0.10)';
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 4;
+    ctx.shadowColor = 'rgba(30,25,40,0.12)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 5;
     ctx.fillStyle = p.card;
-    rounded(38, 34, width - 76, 190, 28);
+    rounded(36, headerTop, width - 72, headerHeight, 27);
     ctx.fill();
     ctx.restore();
     ctx.strokeStyle = p.divider;
     ctx.lineWidth = 2;
-    rounded(38, 34, width - 76, 190, 28);
+    rounded(36, headerTop, width - 72, headerHeight, 27);
     ctx.stroke();
 
-    rtl('جدول المذاكرة', width / 2, 91, '900 48px Tajawal, Arial, sans-serif', p.title);
-    rtl('منظومة المذاكرة', width / 2, 130, '700 22px Tajawal, Arial, sans-serif', p.muted);
+    rtl('خطة المذاكرة', width / 2, 88, '900 47px Tajawal, Arial, sans-serif', p.title);
+    rtl('منظومة المذاكرة', width / 2, 124, '700 20px Tajawal, Arial, sans-serif', p.muted);
 
-    // Progress ring and summary.
+    const firstDay = (days[0]?.dayIndex ?? 0) + 1;
+    const lastDay = (days[days.length - 1]?.dayIndex ?? firstDay - 1) + 1;
+    const rangeX = width - 66;
+    ctx.fillStyle = p.accentSoft;
+    rounded(rangeX - 188, 143, 188, 48, 17);
+    ctx.fill();
+    rtl('الأيام ' + firstDay + ' – ' + lastDay, rangeX - 94, 174,
+      '800 18px Tajawal, Arial, sans-serif', p.title);
+
+    // Progress summary with a neat ring and a compact count.
+    const ringX = 96;
+    const ringY = 111;
     ctx.beginPath();
-    ctx.arc(160, 178, 32, 0, Math.PI * 2);
+    ctx.arc(ringX, ringY, 30, 0, Math.PI * 2);
     ctx.strokeStyle = p.progressTrack;
-    ctx.lineWidth = 9;
+    ctx.lineWidth = 8;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(160, 178, 32, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(100, progress)) / 100);
+    ctx.arc(ringX, ringY, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(100, progress)) / 100);
     ctx.strokeStyle = p.accent;
     ctx.lineCap = 'round';
     ctx.stroke();
-    rtl(Math.round(progress) + '%', 160, 185, '900 18px Tajawal, Arial, sans-serif', p.title);
-    rtl('نسبة الإنجاز', 278, 166, '800 21px Tajawal, Arial, sans-serif', p.title, 'right');
-    rtl(completedTasks + ' من ' + totalTasks + ' مهمة مكتملة', 278, 196, '600 16px Tajawal, Arial, sans-serif', p.muted, 'right');
-
-    const first = (days[0]?.dayIndex ?? 0) + 1;
-    const last = (days[days.length - 1]?.dayIndex ?? 0) + 1;
-    rtl('خطة 7 أيام', width - 105, 166, '900 20px Tajawal, Arial, sans-serif', p.accent);
-    rtl(first + ' – ' + last, width - 105, 197, '700 17px Tajawal, Arial, sans-serif', p.muted);
+    rtl(Math.round(progress) + '%', ringX, ringY + 6, '900 17px Tajawal, Arial, sans-serif', p.title);
+    rtl(completedTasks + ' / ' + totalTasks + ' مهمة مكتملة', 150, 177,
+      '700 14px Tajawal, Arial, sans-serif', p.muted, 'left');
 
     const ordinals = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر', 'الثالث عشر', 'الرابع عشر', 'الخامس عشر'];
 
     days.forEach((day, index) => {
-      const column = index % 2;
-      const row = Math.floor(index / 2);
-      // Arabic reading order: day 1 appears in the right column.
-      const x = column === 0 ? width - margin - cardWidth : margin;
-      const y = top + row * (cardHeight + rowGap);
+      // Arabic reading order: day 1 at top-right, then across to the left.
+      const column = index % columns;
+      const row = Math.floor(index / columns);
+      const x = width - margin - cardWidth - column * (cardWidth + columnGap);
+      const y = gridTop + row * (cardHeight + rowGap);
       const count = day.tasks.length;
       const done = day.tasks.filter((task) => task.done).length;
       const date = new Date(day.date + 'T12:00:00');
 
+      // Individual day card.
       ctx.save();
-      ctx.shadowColor = 'rgba(45,30,55,0.12)';
-      ctx.shadowBlur = 12;
+      ctx.shadowColor = 'rgba(40,28,48,0.10)';
+      ctx.shadowBlur = 11;
       ctx.shadowOffsetY = 4;
       ctx.fillStyle = p.card;
-      rounded(x, y, cardWidth, cardHeight, 20);
+      rounded(x, y, cardWidth, cardHeight, 17);
       ctx.fill();
       ctx.restore();
       ctx.strokeStyle = p.divider;
-      ctx.lineWidth = 2;
-      rounded(x, y, cardWidth, cardHeight, 20);
+      ctx.lineWidth = 1.7;
+      rounded(x, y, cardWidth, cardHeight, 17);
       ctx.stroke();
 
-      // Colored day-heading ribbon.
+      // Day-title strip and number medallion.
       ctx.fillStyle = p.cardHeader;
-      rounded(x + 8, y + 8, cardWidth - 16, dayHeaderHeight, 13);
+      rounded(x + 7, y + 7, cardWidth - 14, dayHeaderHeight, 11);
       ctx.fill();
       ctx.fillStyle = p.accent;
-      rounded(x + 8, y + 8, 7, dayHeaderHeight, 4);
+      rounded(x + 7, y + 7, 6, dayHeaderHeight, 3);
       ctx.fill();
 
-      const dayLabel = 'اليوم ' + (ordinals[day.dayIndex + 1] || (day.dayIndex + 1));
-      rtl(dayLabel, x + cardWidth - 24, y + 37, '900 18px Tajawal, Arial, sans-serif', p.title, 'right');
-      rtl(ARABIC_DAYS[date.getDay()] + '  •  ' + day.date.replace(/-/g, '/'),
-        x + 24, y + 36, '700 13px Tajawal, Arial, sans-serif', p.muted, 'left');
+      const dayNo = day.dayIndex + 1;
+      ctx.beginPath();
+      ctx.arc(x + 27, y + 28, 14, 0, Math.PI * 2);
+      ctx.fillStyle = p.accent;
+      ctx.fill();
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'center';
+      ctx.font = '800 13px Arial, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(String(dayNo), x + 27, y + 33);
 
-      // Per-task checkbox rows inside each day card.
+      rtl('اليوم ' + (ordinals[dayNo] || dayNo), x + cardWidth - 18, y + 25,
+        '900 16px Tajawal, Arial, sans-serif', p.title, 'right');
+      rtl(ARABIC_DAYS[date.getDay()], x + cardWidth - 18, y + 42,
+        '600 11px Tajawal, Arial, sans-serif', p.muted, 'right');
+
       if (count > 0) {
         day.tasks.forEach((task, taskIndex) => {
-          const rowY = y + dayHeaderHeight + 15 + taskIndex * taskRowHeight;
+          const rowY = y + dayHeaderHeight + 14 + taskIndex * taskRowHeight;
           if (taskIndex > 0) {
             ctx.strokeStyle = p.divider;
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(x + 17, rowY);
-            ctx.lineTo(x + cardWidth - 17, rowY);
+            ctx.moveTo(x + 12, rowY - 2);
+            ctx.lineTo(x + cardWidth - 12, rowY - 2);
             ctx.stroke();
           }
 
-          const boxSize = Math.max(15, Math.min(22, taskRowHeight - 5));
-          const boxX = x + cardWidth - 18 - boxSize;
+          const boxSize = Math.max(14, Math.min(20, taskRowHeight - 5));
+          const boxX = x + cardWidth - 14 - boxSize;
           const boxY = rowY + (taskRowHeight - boxSize) / 2;
           ctx.fillStyle = task.done ? p.accentSoft : '#ffffff';
-          rounded(boxX, boxY, boxSize, boxSize, 4);
+          rounded(boxX, boxY, boxSize, boxSize, 3);
           ctx.fill();
           ctx.strokeStyle = p.accent;
-          ctx.lineWidth = 2;
-          rounded(boxX, boxY, boxSize, boxSize, 4);
+          ctx.lineWidth = 1.7;
+          rounded(boxX, boxY, boxSize, boxSize, 3);
           ctx.stroke();
 
           if (task.done) {
             ctx.strokeStyle = p.accent;
-            ctx.lineWidth = 2.5;
+            ctx.lineWidth = 2.1;
             ctx.lineCap = 'round';
             ctx.beginPath();
-            ctx.moveTo(boxX + 4, boxY + boxSize * 0.52);
-            ctx.lineTo(boxX + boxSize * 0.43, boxY + boxSize - 5);
-            ctx.lineTo(boxX + boxSize - 4, boxY + 5);
+            ctx.moveTo(boxX + 3, boxY + boxSize * 0.52);
+            ctx.lineTo(boxX + boxSize * 0.42, boxY + boxSize - 4);
+            ctx.lineTo(boxX + boxSize - 3, boxY + 4);
             ctx.stroke();
           }
 
           const label = formatTaskSummary([task]);
-          const fontSize = taskRowHeight < 23 ? 11 : taskRowHeight < 27 ? 12 : 14;
-          rtl(label, boxX - 10, rowY + taskRowHeight / 2 + fontSize * 0.34,
+          const fontSize = taskRowHeight <= 18 ? 9 : taskRowHeight <= 22 ? 10 : taskRowHeight <= 26 ? 11 : 13;
+          rtl(label, boxX - 8, rowY + taskRowHeight / 2 + fontSize * 0.34,
             '700 ' + fontSize + 'px Tajawal, Arial, sans-serif', task.done ? p.muted : p.body,
-            'right', Math.max(40, boxX - x - 25));
+            'right', Math.max(34, boxX - x - 20));
         });
       } else {
-        const emptyLabel = day.isRestDay ? 'يوم راحة واستعادة نشاط' : day.isReviewDay ? '📖 مراجعة' : 'لا توجد مهام';
-        rtl(emptyLabel, x + cardWidth / 2, y + dayHeaderHeight + 53,
-          '700 16px Tajawal, Arial, sans-serif', p.muted);
+        const empty = day.isRestDay ? 'يوم راحة' : day.isReviewDay ? 'مراجعة' : 'لا توجد مهام';
+        rtl(empty, x + cardWidth / 2, y + dayHeaderHeight + 39,
+          '700 14px Tajawal, Arial, sans-serif', p.muted);
       }
 
-      // Small completion marker in the lower corner of the card.
-      if (count > 0 && done === count) {
-        ctx.fillStyle = p.accentSoft;
-        ctx.beginPath();
-        ctx.arc(x + 22, y + cardHeight - 20, 7, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      // Compact completion count at the base of each card.
+      ctx.fillStyle = p.accentSoft;
+      rounded(x + 10, y + cardHeight - 24, cardWidth - 20, 17, 7);
+      ctx.fill();
+      rtl(count ? done + ' من ' + count + ' مهام' : (day.isRestDay ? 'استراحة' : 'يوم خفيف'),
+        x + cardWidth / 2, y + cardHeight - 12,
+        '700 10px Tajawal, Arial, sans-serif', p.title);
     });
 
-    // Strong primary call-to-action for the website, with a large readable URL and QR.
+    // Bottom action area: the website is deliberately the main and clearest CTA.
     ctx.fillStyle = p.footer;
     ctx.fillRect(0, footerY, width, footerHeight);
     ctx.fillStyle = p.divider;
     ctx.fillRect(0, footerY, width, 3);
 
-    const siteX = 48;
-    const siteY = footerY + 18;
-    const siteW = width - 96;
-    const siteH = 154;
+    // Main website card with large scannable QR and a readable URL pill.
+    const siteX = 38;
+    const siteY = footerY + 16;
+    const siteW = width - 76;
+    const siteH = 180;
     ctx.save();
     ctx.shadowColor = 'rgba(35,25,45,0.16)';
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 15;
     ctx.shadowOffsetY = 4;
     ctx.fillStyle = p.card;
-    rounded(siteX, siteY, siteW, siteH, 22);
+    rounded(siteX, siteY, siteW, siteH, 23);
     ctx.fill();
     ctx.restore();
     ctx.strokeStyle = p.accent;
     ctx.lineWidth = 3;
-    rounded(siteX, siteY, siteW, siteH, 22);
+    rounded(siteX, siteY, siteW, siteH, 23);
     ctx.stroke();
 
-    const siteQrSize = 120;
-    const siteQrX = siteX + siteW - siteQrSize - 18;
-    const siteQrY = siteY + 17;
+    // Website QR card.
+    const siteQrSize = 132;
+    const siteQrX = siteX + siteW - siteQrSize - 17;
+    const siteQrY = siteY + 24;
+    ctx.fillStyle = '#ffffff';
+    rounded(siteQrX - 4, siteQrY - 4, siteQrSize + 8, siteQrSize + 8, 10);
+    ctx.fill();
     try {
       drawQrCode(ctx, SITE_LINK, siteQrX, siteQrY, siteQrSize);
     } catch {
-      ctx.fillStyle = '#ffffff';
-      rounded(siteQrX, siteQrY, siteQrSize, siteQrSize, 9);
-      ctx.fill();
-      ctx.strokeStyle = p.divider;
-      ctx.lineWidth = 1;
-      rounded(siteQrX, siteQrY, siteQrSize, siteQrSize, 9);
-      ctx.stroke();
+      // The printed URL remains available if QR rendering fails.
     }
 
-    rtl('ابدأ مذاكرتك من هنا', siteX + siteW - siteQrSize - 42, siteY + 43,
-      '900 26px Tajawal, Arial, sans-serif', p.title, 'right', siteW - siteQrSize - 60);
-    rtl('موقع منظومة المذاكرة', siteX + siteW - siteQrSize - 42, siteY + 76,
-      '700 17px Tajawal, Arial, sans-serif', p.muted, 'right', siteW - siteQrSize - 60);
+    rtl('ابدأ من موقع المنظومة', siteQrX - 22, siteY + 48,
+      '900 26px Tajawal, Arial, sans-serif', p.title, 'right', siteW - siteQrSize - 65);
+    rtl('أنشئ جدولك وتابع إنجازك', siteQrX - 22, siteY + 78,
+      '700 17px Tajawal, Arial, sans-serif', p.muted, 'right', siteW - siteQrSize - 65);
 
-    const urlPillX = siteX + 20;
-    const urlPillY = siteY + 94;
-    const urlPillW = siteW - siteQrSize - 75;
+    const urlX = siteX + 20;
+    const urlY = siteY + 112;
+    const urlW = siteW - siteQrSize - 75;
     ctx.fillStyle = p.accentSoft;
-    rounded(urlPillX, urlPillY, urlPillW, 43, 12);
+    rounded(urlX, urlY, urlW, 48, 13);
     ctx.fill();
     ctx.strokeStyle = p.divider;
     ctx.lineWidth = 1;
-    rounded(urlPillX, urlPillY, urlPillW, 43, 12);
+    rounded(urlX, urlY, urlW, 48, 13);
     ctx.stroke();
     ctx.direction = 'ltr';
     ctx.textAlign = 'center';
-    ctx.font = '800 17px Arial, sans-serif';
+    ctx.font = '800 16px Arial, sans-serif';
     ctx.fillStyle = p.title;
-    ctx.fillText('my-schedule-black.vercel.app', urlPillX + urlPillW / 2, urlPillY + 28, urlPillW - 14);
+    ctx.fillText('my-schedule-black.vercel.app', urlX + urlW / 2, urlY + 30, urlW - 12);
 
-    // Secondary community link. The site remains the most prominent action.
-    const groupW = 500;
-    const groupH = 105;
-    const groupX = (width - groupW) / 2;
-    const groupY = siteY + siteH + 12;
+    // Secondary community link: compact, visible, but visually subordinate.
+    const groupY = siteY + siteH + 10;
+    const groupH = 86;
+    const groupX = 180;
+    const groupW = width - 360;
     ctx.fillStyle = p.card;
-    rounded(groupX, groupY, groupW, groupH, 18);
+    rounded(groupX, groupY, groupW, groupH, 16);
     ctx.fill();
     ctx.strokeStyle = p.divider;
-    ctx.lineWidth = 2;
-    rounded(groupX, groupY, groupW, groupH, 18);
+    ctx.lineWidth = 1.5;
+    rounded(groupX, groupY, groupW, groupH, 16);
     ctx.stroke();
+
+    const groupQr = 68;
     try {
-      drawQrCode(ctx, GROUP_LINK, groupX + groupW - 88, groupY + 12, 80);
+      drawQrCode(ctx, GROUP_LINK, groupX + groupW - groupQr - 9, groupY + 9, groupQr);
     } catch {
-      // Community link remains visible even if QR rendering fails.
+      // Text link remains visible.
     }
-    rtl('قروب المناقشة', groupX + groupW - 108, groupY + 44,
-      '900 18px Tajawal, Arial, sans-serif', p.title, 'right');
+    rtl('قروب المناقشة', groupX + groupW - groupQr - 24, groupY + 37,
+      '800 16px Tajawal, Arial, sans-serif', p.title, 'right', groupW - groupQr - 50);
     ctx.direction = 'ltr';
     ctx.textAlign = 'left';
-    ctx.font = '700 15px Arial, sans-serif';
+    ctx.font = '700 14px Arial, sans-serif';
     ctx.fillStyle = p.muted;
-    ctx.fillText('t.me/gadrat_990', groupX + 20, groupY + 68);
+    ctx.fillText('t.me/gadrat_990', groupX + 18, groupY + 60);
 
-    rtl('ضع علامة ✓ أمام كل مهمة بعد إنجازها', width / 2, height - 17,
-      '700 14px Tajawal, Arial, sans-serif', p.title);
+    // Small footer note.
+    rtl('كل إنجاز يبدأ بخطوة • ضع ✓ عند إتمام المهمة', width / 2, height - 17,
+      '700 13px Tajawal, Arial, sans-serif', p.title);
 
     try {
       resolve(canvas.toDataURL('image/png'));
@@ -1124,14 +1146,6 @@ function drawSchedulePortrait(days: Schedule['days'], progress: number, complete
       reject(new Error('تعذر إنشاء ملف الصورة'));
     }
   });
-}
-
-// Mix two hex colors for a subtle background wash.
-function paletteColor(a: string, b: string, amount: number): string {
-  const parse = (v: string) => [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16));
-  const ca = parse(a);
-  const cb = parse(b);
-  return '#' + ca.map((v, i) => Math.round(v * (1 - amount) + cb[i] * amount).toString(16).padStart(2, '0')).join('');
 }
 
 export default function ScheduleImageExport({ schedule }: Props) {
@@ -1235,7 +1249,7 @@ export default function ScheduleImageExport({ schedule }: Props) {
                 </div>
               </div>
               <div>
-                <div className="mb-2 flex items-center gap-2 text-xs font-bold text-ink-200"><CalendarDays className="h-4 w-4 text-gold-300" />{layout === 'portrait' ? 'قسّم الجدول إلى أسابيع من 7 أيام' : 'قسّم الجدول إلى فترات من 15 يومًا'}</div>
+                <div className="mb-2 flex items-center gap-2 text-xs font-bold text-ink-200"><CalendarDays className="h-4 w-4 text-gold-300" />{layout === 'portrait' ? 'قسّم الجدول إلى فترات من 15 يومًا' : 'قسّم الجدول إلى فترات من 15 يومًا'}</div>
                 <div className="flex flex-wrap gap-2">
                   {Array.from({ length: pageCount }, (_, index) => {
                     const first = index * daysPerImage + 1;
