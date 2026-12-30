@@ -1163,10 +1163,15 @@ export default function ScheduleImageExport({ schedule }: Props) {
   const pageStart = pageIndex * daysPerImage;
   const pageDays = schedule.days.slice(pageStart, pageStart + daysPerImage);
 
-  const prepareImage = async (targetPageIndex: number = pageIndex) => {
+  const prepareImage = async (
+    targetPageIndex: number = pageIndex,
+    targetLayout: 'landscape' | 'portrait' = layout,
+  ) => {
     setBusy(true);
     setError('');
-    const currentDaysPerImage = layout === 'portrait' ? PORTRAIT_DAYS_PER_IMAGE : DAYS_PER_IMAGE;
+    setLayout(targetLayout);
+    if (targetLayout !== layout || targetPageIndex !== pageIndex) setImageUrl('');
+    const currentDaysPerImage = targetLayout === 'portrait' ? PORTRAIT_DAYS_PER_IMAGE : DAYS_PER_IMAGE;
     const currentPageCount = Math.max(1, Math.ceil(schedule.days.length / currentDaysPerImage));
     const safePageIndex = Math.max(0, Math.min(currentPageCount - 1, targetPageIndex));
     const start = safePageIndex * currentDaysPerImage;
@@ -1176,11 +1181,15 @@ export default function ScheduleImageExport({ schedule }: Props) {
     const dayCompleted = days.filter((day) => day.done).length;
     const pageProgress = total > 0 ? Math.round((completed / total) * 100) : Math.round((dayCompleted / Math.max(1, days.length)) * 100);
     try {
-      const url = layout === 'portrait' ? await drawSchedulePortrait(days, pageProgress, completed, total, design) : await drawSchedule(days, pageProgress, completed, total, design);
+      const url = targetLayout === 'portrait'
+        ? await drawSchedulePortrait(days, pageProgress, completed, total, design)
+        : await drawSchedule(days, pageProgress, completed, total, design);
+      if (!url || !url.startsWith('data:image/png')) throw new Error('لم يتم إنشاء صورة صالحة؛ جرّب مرة أخرى.');
       setPageIndex(safePageIndex);
       setImageUrl(url);
       setOpen(true);
     } catch (err) {
+      setImageUrl('');
       setError(err instanceof Error ? err.message : 'حدث خطأ أثناء تجهيز الصورة');
     } finally {
       setBusy(false);
@@ -1233,19 +1242,19 @@ export default function ScheduleImageExport({ schedule }: Props) {
       </button>
       {error && <p role="alert" className="w-full text-center text-xs text-red-400">{error}</p>}
       {open && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-ink-950/90 p-3 backdrop-blur-sm" onClick={() => setOpen(false)}>
-          <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-ink-600 bg-ink-900 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-ink-950/95 p-2 backdrop-blur-sm sm:p-3" onClick={() => setOpen(false)}>
+          <div className="flex h-[94dvh] max-h-[94vh] min-h-0 w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-ink-600 bg-ink-900 shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-ink-700 px-4 py-3">
               <div className="flex items-center gap-2 text-white"><ImageIcon className="h-4 w-4 text-gold-300" /><span className="font-bold">صمّم صور جدولك</span></div>
               <button onClick={() => setOpen(false)} className="rounded-lg p-2 text-ink-300 hover:bg-ink-800" aria-label="إغلاق"><X className="h-5 w-5" /></button>
             </div>
 
-            <div className="space-y-4 border-b border-ink-700 bg-ink-850/70 p-3">
+            <div className="max-h-[34dvh] shrink-0 space-y-3 overflow-y-auto overscroll-contain border-b border-ink-700 bg-ink-850/70 p-3">
               <div>
                 <div className="mb-2 flex items-center gap-2 text-xs font-bold text-ink-200"><ImageIcon className="h-4 w-4 text-gold-300" />اتجاه الصورة</div>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => { setLayout('landscape'); setPageIndex(0); setImageUrl(''); }} aria-pressed={layout === 'landscape'} className={'rounded-xl border px-3 py-3 text-sm font-bold transition-all ' + (layout === 'landscape' ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}>عرضي</button>
-                  <button type="button" onClick={() => { setLayout('portrait'); setPageIndex(0); setImageUrl(''); }} aria-pressed={layout === 'portrait'} className={'rounded-xl border px-3 py-3 text-sm font-bold transition-all ' + (layout === 'portrait' ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}>طولي 9:16</button>
+                  <button type="button" onClick={() => { setPageIndex(0); void prepareImage(0, 'landscape'); }} aria-pressed={layout === 'landscape'} className={'rounded-xl border px-3 py-3 text-sm font-bold transition-all ' + (layout === 'landscape' ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}>عرضي</button>
+                  <button type="button" onClick={() => { setPageIndex(0); void prepareImage(0, 'portrait'); }} aria-pressed={layout === 'portrait'} className={'rounded-xl border px-3 py-3 text-sm font-bold transition-all ' + (layout === 'portrait' ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}>طولي 9:16</button>
                 </div>
               </div>
               <div>
@@ -1258,7 +1267,7 @@ export default function ScheduleImageExport({ schedule }: Props) {
                       <button
                         key={index}
                         type="button"
-                        onClick={() => prepareImage(index)}
+                        onClick={() => prepareImage(index, layout)}
                         disabled={busy}
                         aria-pressed={pageIndex === index}
                         className={'rounded-xl border px-3 py-2 text-xs font-bold transition-all ' + (pageIndex === index ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}
@@ -1287,17 +1296,32 @@ export default function ScheduleImageExport({ schedule }: Props) {
                   ))}
                 </div>
               </div>
-              <button onClick={() => prepareImage(pageIndex)} disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-lg border border-gold-400/30 bg-gold-400/10 py-2.5 text-xs font-bold text-gold-200 disabled:opacity-50">
+              <button onClick={() => prepareImage(pageIndex, layout)} disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-lg border border-gold-400/30 bg-gold-400/10 py-2.5 text-xs font-bold text-gold-200 disabled:opacity-50">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageIcon className="h-4 w-4" />}
                 {busy ? 'جارٍ تجهيز المعاينة...' : 'تطبيق التصميم على هذه الفترة'}
               </button>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-auto bg-ink-950 p-3">
-              {imageUrl ? <img src={imageUrl} alt={'معاينة جدول المذاكرة للفترة ' + (pageIndex + 1) + ' من ' + pageCount} className={'mx-auto h-auto rounded-lg ' + (layout === 'portrait' ? 'w-auto max-w-full max-h-[70vh]' : 'w-full')} /> : null}
+            <div className="flex min-h-[24vh] min-h-0 flex-1 items-center justify-center overflow-auto bg-ink-950 p-2 sm:p-3">
+              {busy ? (
+                <div className="flex flex-col items-center gap-3 text-sm text-ink-300" role="status" aria-live="polite">
+                  <Loader2 className="h-8 w-8 animate-spin text-gold-300" />
+                  <span>جارٍ إنشاء صورة الجدول...</span>
+                </div>
+              ) : imageUrl ? (
+                <img
+                  src={imageUrl}
+                  alt={'معاينة جدول المذاكرة للفترة ' + (pageIndex + 1) + ' من ' + pageCount}
+                  className={'block rounded-lg object-contain ' + (layout === 'portrait' ? 'h-full max-h-full w-auto max-w-full' : 'h-auto max-h-full w-full max-w-full')}
+                />
+              ) : (
+                <div className="px-4 text-center text-sm text-ink-400" role="status">
+                  {error || 'اختر اتجاه الصورة لإنشاء المعاينة.'}
+                </div>
+              )}
             </div>
             <div className="border-t border-ink-700 px-4 py-3 text-center text-xs leading-6 text-ink-400">
-              {layout === 'portrait' ? 'كل صورة طولية تعرض 7 أيام، وكل مهمة بجوارها مربع تأشير مستقل. المربعات المعلّمة تعكس إنجازك الحالي، ويمكن إضافة العلامات يدويًا بعد حفظ الصورة.' : 'كل صورة عرضية تحتوي على 15 يومًا كحد أقصى، مع QR للموقع وQR لقروب المناقشة.'}
+              {layout === 'portrait' ? 'كل صورة طولية تعرض 15 يومًا في بطاقات شبكية، وكل مهمة بجوارها مربع تأشير مستقل.' : 'كل صورة عرضية تحتوي على 15 يومًا كحد أقصى، مع QR للموقع وQR لقروب المناقشة.'}
               الصورة المحفوظة ثابتة؛ تحديث الإنجاز يبقى داخل الموقع.
             </div>
             <div className="flex flex-col gap-2 border-t border-ink-700 p-4 sm:flex-row">
