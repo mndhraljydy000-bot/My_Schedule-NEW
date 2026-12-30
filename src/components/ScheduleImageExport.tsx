@@ -1246,7 +1246,7 @@ export default function ScheduleImageExport({ schedule }: Props) {
       </button>
       {error && <p role="alert" className="w-full text-center text-xs text-red-400">{error}</p>}
       {open && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-ink-950/95 p-2 backdrop-blur-sm sm:p-3" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-ink-950/95 p-2 backdrop-blur-sm sm:p-3" onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
           <div className="flex h-[94dvh] max-h-[94vh] min-h-0 w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-ink-600 bg-ink-900 shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-ink-700 px-4 py-3">
               <div className="flex items-center gap-2 text-white"><ImageIcon className="h-4 w-4 text-gold-300" /><span className="font-bold">صمّم صور جدولك</span></div>
