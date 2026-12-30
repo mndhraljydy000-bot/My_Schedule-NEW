@@ -849,7 +849,7 @@ function drawSchedulePortrait(days: Schedule['days'], progress: number, complete
     const dayHeaderHeight = 43;
     const cardBodyPadding = 10;
     const maxTasksInDay = Math.max(1, ...days.map((day) => day.tasks.length));
-    const taskRowHeight = Math.max(16, Math.floor((cardHeight - dayHeaderHeight - cardBodyPadding * 2) / maxTasksInDay));
+    const taskRowHeight = Math.max(16, Math.floor((cardHeight - dayHeaderHeight - cardBodyPadding * 2 - 29) / maxTasksInDay));
 
     canvas.width = width;
     canvas.height = height;
