@@ -1253,8 +1253,8 @@ export default function ScheduleImageExport({ schedule }: Props) {
               <div>
                 <div className="mb-2 flex items-center gap-2 text-xs font-bold text-ink-200"><ImageIcon className="h-4 w-4 text-gold-300" />اتجاه الصورة</div>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => { setPageIndex(0); void prepareImage(0, 'landscape'); }} aria-pressed={layout === 'landscape'} className={'rounded-xl border px-3 py-3 text-sm font-bold transition-all ' + (layout === 'landscape' ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}>عرضي</button>
-                  <button type="button" onClick={() => { setPageIndex(0); void prepareImage(0, 'portrait'); }} aria-pressed={layout === 'portrait'} className={'rounded-xl border px-3 py-3 text-sm font-bold transition-all ' + (layout === 'portrait' ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}>طولي 9:16</button>
+                  <button type="button" onClick={() => { setPageIndex(0); void prepareImage(0, 'landscape'); }} disabled={busy} aria-pressed={layout === 'landscape'} className={'rounded-xl border px-3 py-3 text-sm font-bold transition-all ' + (layout === 'landscape' ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}>عرضي</button>
+                  <button type="button" onClick={() => { setPageIndex(0); void prepareImage(0, 'portrait'); }} disabled={busy} aria-pressed={layout === 'portrait'} className={'rounded-xl border px-3 py-3 text-sm font-bold transition-all ' + (layout === 'portrait' ? 'border-gold-400/60 bg-gold-400/10 text-gold-200' : 'border-ink-700 bg-ink-900 text-ink-300 hover:border-ink-500')}>طولي 9:16</button>
                 </div>
               </div>
               <div>
@@ -1302,7 +1302,7 @@ export default function ScheduleImageExport({ schedule }: Props) {
               </button>
             </div>
 
-            <div className="flex min-h-[24vh] min-h-0 flex-1 items-center justify-center overflow-auto bg-ink-950 p-2 sm:p-3">
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-ink-950 p-2 sm:p-3">
               {busy ? (
                 <div className="flex flex-col items-center gap-3 text-sm text-ink-300" role="status" aria-live="polite">
                   <Loader2 className="h-8 w-8 animate-spin text-gold-300" />
@@ -1324,13 +1324,13 @@ export default function ScheduleImageExport({ schedule }: Props) {
               {layout === 'portrait' ? 'كل صورة طولية تعرض 15 يومًا في بطاقات شبكية، وكل مهمة بجوارها مربع تأشير مستقل.' : 'كل صورة عرضية تحتوي على 15 يومًا كحد أقصى، مع QR للموقع وQR لقروب المناقشة.'}
               الصورة المحفوظة ثابتة؛ تحديث الإنجاز يبقى داخل الموقع.
             </div>
-            <div className="flex flex-col gap-2 border-t border-ink-700 p-4 sm:flex-row">
+            <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-ink-700 p-3 sm:flex sm:p-4">
               <button onClick={shareImage} disabled={sharing || !imageUrl} className="btn-gold flex-1">
                 {sharing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
                 {sharing ? 'جارٍ فتح المشاركة...' : 'مشاركة هذه الصورة'}
               </button>
               <button onClick={downloadImage} disabled={!imageUrl} className="btn-ghost flex-1"><Download className="h-4 w-4" />حفظ هذه الصورة</button>
-              <button onClick={() => setOpen(false)} className="btn-ghost flex-1">إغلاق</button>
+              <button onClick={() => setOpen(false)} className="btn-ghost col-span-2 flex-1 sm:col-span-1">إغلاق</button>
             </div>
           </div>
         </div>
